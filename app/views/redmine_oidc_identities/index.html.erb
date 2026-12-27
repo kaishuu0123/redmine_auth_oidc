@@ -1,0 +1,36 @@
+<%= title l(:label_oidc_identities) %>
+
+<% if @identities.any? %>
+  <table class="list redmine-oidc-identities">
+    <thead>
+      <tr>
+        <th><%= l(:label_user) %></th>
+        <th><%= l(:field_oidc_issuer) %></th>
+        <th><%= l(:field_oidc_subject) %></th>
+        <th><%= l(:field_oidc_linked_via) %></th>
+        <th><%= l(:field_last_login_on) %></th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @identities.each do |identity| %>
+        <tr>
+          <td><%= link_to_user identity.user if identity.user %></td>
+          <td><%= identity.issuer %></td>
+          <td><%= identity.subject %></td>
+          <td><%= l("label_oidc_linked_via_#{identity.linked_via}") %></td>
+          <td><%= format_time(identity.last_login_at) if identity.last_login_at %></td>
+          <td class="buttons">
+            <%= link_to sprite_icon('link-break', l(:button_oidc_unlink)), redmine_oidc_identity_path(identity), class: 'icon icon-link-break',
+                          method: :delete, data: {confirm: l(:text_are_you_sure)} %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+  <span class="pagination"><%= pagination_links_full @identity_pages, @identity_count %></span>
+<% else %>
+  <p class="nodata"><%= l(:label_no_data) %></p>
+<% end %>
+
+<% html_title l(:label_oidc_identities) %>

@@ -1,0 +1,37 @@
+# frozen_string_literal: true
+
+module RedmineOidc
+  # Base class of every failure of the OpenID Connect flow. The message is
+  # meant for the server log only and must never contain secrets or tokens.
+  class Error < StandardError; end
+
+  # A failure for which the user is shown a specific (translated) message.
+  class LoginError < Error
+    attr_reader :key
+
+    def initialize(key, message = nil)
+      @key = key
+      super(message || key.to_s)
+    end
+  end
+
+  # Request parameters of the callback that must not end up in the logs
+  FILTERED_PARAMETERS = [/\Acode\z/, /\Aclient_secret/].freeze
+
+  def self.setup
+    unless User.reflect_on_association(:redmine_oidc_identities)
+      User.has_many :redmine_oidc_identities, class_name: 'RedmineOidcIdentity', dependent: :delete_all
+    end
+    unless SettingsController < RedmineOidc::SettingsControllerPatch
+      SettingsController.prepend RedmineOidc::SettingsControllerPatch
+    end
+    filters = Rails.application.config.filter_parameters
+    FILTERED_PARAMETERS.each {|f| filters << f unless filters.include?(f)}
+    # Make sure the views hooks are registered
+    RedmineOidc::Hooks
+  end
+
+  def self.logger
+    Rails.logger
+  end
+end

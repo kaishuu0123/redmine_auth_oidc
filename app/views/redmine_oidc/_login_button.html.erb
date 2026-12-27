@@ -1,0 +1,8 @@
+<% if RedmineOidc::Settings.enabled? %>
+<div id="redmine-oidc-login" class="redmine-oidc-login">
+  <%= form_tag(redmine_oidc_login_path, id: 'redmine-oidc-login-form') do %>
+    <%= back_url_hidden_field_tag %>
+    <%= submit_tag RedmineOidc::Settings.button_label, name: nil, id: 'redmine-oidc-login-submit' %>
+  <% end %>
+</div>
+<% end %>

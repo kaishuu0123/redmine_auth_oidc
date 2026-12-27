@@ -1,0 +1,100 @@
+# frozen_string_literal: true
+
+# The login flow. Inherits from AccountController so that the session, the
+# two-factor authentication and the handling of inactive accounts are exactly
+# the ones of a password login.
+class RedmineOidcController < AccountController
+  before_action :require_oidc_enabled
+
+  def start
+    return redirect_to(home_url) if User.current.logged?
+
+    url = RedmineOidc::Flow.start(session, mode: 'login', back_url: params[:back_url].to_s)
+    redirect_to url, allow_other_host: true
+  rescue RedmineOidc::Error => e
+    oidc_failure(e)
+  end
+
+  def callback
+    no_store
+    flow = RedmineOidc::Flow.consume(session, params[:state])
+    raise RedmineOidc::LoginError.new(:error_oidc_state, 'unknown or expired state') unless flow
+
+    check_authorization_response(flow)
+    authentication = RedmineOidc::Authentication.new(params[:code].to_s, flow)
+    resolver = RedmineOidc::AccountResolver.new(authentication)
+    if flow['mode'] == 'link'
+      finish_link(flow, resolver)
+    else
+      finish_login(flow, resolver)
+    end
+  rescue RedmineOidc::Error => e
+    oidc_failure(e, flow)
+  end
+
+  private
+
+  def require_oidc_enabled
+    render_404 unless RedmineOidc::Settings.enabled?
+  end
+
+  def check_authorization_response(flow)
+    # RFC 9207: protects against mix-up of authorization servers
+    issuer_expected = RedmineOidc::Provider.for(flow['issuer'])['authorization_response_iss_parameter_supported'] == true
+    if (params.key?(:iss) || issuer_expected) && params[:iss] != flow['issuer']
+      raise RedmineOidc::Error, 'the authorization response comes from another issuer'
+    end
+
+    if params[:error].present?
+      details = [params[:error], params[:error_description]].map {|v| v.to_s[0, 200]}
+      raise RedmineOidc::Error, "the provider returned an error: #{details.inspect}"
+    end
+    raise RedmineOidc::Error, 'no authorization code' if params[:code].blank?
+  end
+
+  def finish_login(flow, resolver)
+    return redirect_to(home_url) if User.current.logged?
+
+    user = resolver.user
+    # redirect_back_or_default and the 2FA session read these parameters
+    params[:back_url] = flow['back_url']
+    params.delete(:autologin)
+
+    if !user.active?
+      handle_inactive_user(user)
+    elsif user.twofa_active?
+      setup_twofa_session user
+      twofa = Redmine::Twofa.for_user(user)
+      if twofa.send_code(controller: 'account', action: 'twofa')
+        flash[:notice] = l('twofa_code_sent')
+      end
+      redirect_to account_twofa_confirm_path
+    else
+      user.update_last_login_on!
+      handle_active_user(user)
+    end
+  end
+
+  def finish_link(flow, resolver)
+    unless RedmineOidc::Settings.allow_self_link? && User.current.logged? &&
+           User.current.id == flow['user_id'] && !session[:pwd] && !session[:must_activate_twofa]
+      raise RedmineOidc::LoginError.new(:error_oidc_state, 'the session changed during the linking')
+    end
+
+    resolver.link_to(User.current)
+    flash[:notice] = l(:notice_oidc_linked)
+    redirect_to redmine_oidc_account_path
+  end
+
+  def oidc_failure(error, flow = nil)
+    logger.warn "redmine_oidc: authentication failed from #{request.remote_ip}: #{error.message}"
+    flash[:error] = l(error.is_a?(RedmineOidc::LoginError) ? error.key : :error_oidc_failed)
+    if flow && flow['mode'] == 'link' && User.current.logged?
+      redirect_to redmine_oidc_account_path
+    elsif User.current.logged?
+      redirect_to home_url
+    else
+      redirect_to signin_path
+    end
+  end
+end

@@ -1,0 +1,4 @@
+# frozen_string_literal: true
+
+# 3.2.0 fixes GHSA-c32j-vqhx-rx3x (empty-key HMAC bypass)
+gem 'jwt', '>= 3.2.0', '< 4'
