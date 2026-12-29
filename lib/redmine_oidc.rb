@@ -25,6 +25,12 @@ module RedmineOidc
     unless SettingsController < RedmineOidc::SettingsControllerPatch
       SettingsController.prepend RedmineOidc::SettingsControllerPatch
     end
+    unless AccountController < RedmineOidc::Sudo::AccountPatch
+      AccountController.prepend RedmineOidc::Sudo::AccountPatch
+    end
+    unless ApplicationController < RedmineOidc::Sudo::ApplicationPatch
+      ApplicationController.prepend RedmineOidc::Sudo::ApplicationPatch
+    end
     filters = Rails.application.config.filter_parameters
     FILTERED_PARAMETERS.each {|f| filters << f unless filters.include?(f)}
     # Make sure the views hooks are registered

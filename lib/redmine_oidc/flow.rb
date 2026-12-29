@@ -66,6 +66,9 @@ module RedmineOidc
           'code_challenge' => code_challenge(flow['verifier']),
           'code_challenge_method' => 'S256'
         }.to_a
+        if flow['mode'] == 'sudo'
+          query << ['prompt', 'login'] << ['max_age', '0']
+        end
         # Only preselects the account at Google; the ID token is what is checked
         domains = Settings.allowed_hosted_domains
         query << ['hd', domains.first] if domains.one?

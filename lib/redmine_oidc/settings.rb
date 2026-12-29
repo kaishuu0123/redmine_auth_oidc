@@ -15,6 +15,7 @@ module RedmineOidc
       'allow_self_link' => '1',
       'link_by_email' => '0',
       'auto_create' => '0',
+      'sudo_skip' => '0',
       'allowed_hosted_domains' => '',
       'login_claim' => 'preferred_username',
       'email_claim' => 'email',
@@ -67,6 +68,11 @@ module RedmineOidc
 
       def auto_create?
         self[:auto_create] == '1'
+      end
+
+      # For providers that cannot authenticate a logged in user again
+      def sudo_skip?
+        self[:sudo_skip] == '1'
       end
 
       # Google Workspace domains (hd claim) that may log in; empty: no restriction

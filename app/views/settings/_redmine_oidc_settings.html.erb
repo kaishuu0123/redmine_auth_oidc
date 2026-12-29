@@ -48,6 +48,9 @@
 <%= checkbox.call('auto_create') %>
 <p><em class="info"><%= l(:text_oidc_auto_create) %></em></p>
 
+<%= checkbox.call('sudo_skip') %>
+<p><em class="info"><%= l(:text_oidc_sudo_skip) %></em></p>
+
 <%= text.call('login_claim', 30) %>
 <%= text.call('email_claim', 30) %>
 <%= text.call('firstname_claim', 30) %>

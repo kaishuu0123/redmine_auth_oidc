@@ -19,6 +19,11 @@ module RedmineOidc
       link_by_email || create_user || refuse(:error_oidc_no_account, 'no account for this identity')
     end
 
+    # The account already linked to the identity; nothing is linked or created
+    def linked_user
+      RedmineOidcIdentity.lookup(claims['iss'], claims['sub'])&.user
+    end
+
     # Explicit linking by a user who is already logged in
     def link_to(user)
       identity = RedmineOidcIdentity.lookup(claims['iss'], claims['sub'])

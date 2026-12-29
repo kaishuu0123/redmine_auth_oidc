@@ -15,6 +15,17 @@ class RedmineOidcController < AccountController
     oidc_failure(e)
   end
 
+  # Authenticates again at the provider, instead of the password of sudo mode
+  def sudo
+    return redirect_to(signin_path) unless RedmineOidc::Sudo.session?(session)
+
+    url = RedmineOidc::Flow.start(session, mode: 'sudo', user_id: User.current.id,
+                                  back_url: validate_back_url(params[:back_url].to_s) || nil)
+    redirect_to url, allow_other_host: true
+  rescue RedmineOidc::Error => e
+    oidc_failure(e)
+  end
+
   def callback
     no_store
     flow = RedmineOidc::Flow.consume(session, params[:state])
@@ -23,10 +34,10 @@ class RedmineOidcController < AccountController
     check_authorization_response(flow)
     authentication = RedmineOidc::Authentication.new(params[:code].to_s, flow)
     resolver = RedmineOidc::AccountResolver.new(authentication)
-    if flow['mode'] == 'link'
-      finish_link(flow, resolver)
-    else
-      finish_login(flow, resolver)
+    case flow['mode']
+    when 'link' then finish_link(flow, resolver)
+    when 'sudo' then finish_sudo(flow, authentication, resolver)
+    else finish_login(flow, resolver)
     end
   rescue RedmineOidc::Error => e
     oidc_failure(e, flow)
@@ -60,6 +71,7 @@ class RedmineOidcController < AccountController
     params[:back_url] = flow['back_url']
     params.delete(:autologin)
 
+    session[RedmineOidc::Sudo::PENDING] = user.id
     if !user.active?
       handle_inactive_user(user)
     elsif user.twofa_active?
@@ -73,6 +85,27 @@ class RedmineOidcController < AccountController
       user.update_last_login_on!
       handle_active_user(user)
     end
+  end
+
+  def finish_sudo(flow, authentication, resolver)
+    unless RedmineOidc::Sudo.session?(session) && User.current.id == flow['user_id']
+      raise RedmineOidc::LoginError.new(:error_oidc_state, 'the session changed during the re-authentication')
+    end
+
+    # prompt=login and max_age=0 are requests in a URL the browser can change,
+    # and some providers ignore them. Only auth_time proves a new login.
+    auth_time = authentication.claims['auth_time']
+    unless auth_time.is_a?(Numeric) && auth_time >= flow['at'] - RedmineOidc::IdToken::LEEWAY
+      raise RedmineOidc::LoginError.new(:error_oidc_reauth, "no new authentication (auth_time #{auth_time.inspect})")
+    end
+
+    unless resolver.linked_user == User.current
+      raise RedmineOidc::LoginError.new(:error_oidc_reauth, 'another identity authenticated')
+    end
+
+    update_sudo_timestamp!
+    flash[:notice] = l(:notice_oidc_sudo)
+    redirect_to(flow['back_url'].presence || home_path)
   end
 
   def finish_link(flow, resolver)
