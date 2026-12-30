@@ -86,6 +86,24 @@ Google does not support re-authentication requests
 ([documentation](https://developers.google.com/identity/siwg/security-bundle)). With Google, turn on
 the "Password confirmation" option.
 
+## Logout (RP-Initiated Logout)
+
+Normally, logging out of Redmine leaves you logged in at the provider, so pressing the button again logs you in without
+a password. With "Logout at the provider" (off by default), users who logged in with OpenID Connect are also logged out
+at the provider when they log out. This affects other services using the same provider.
+
+- Register the post logout redirect URI (`https://<host name and path>/`) at the provider too.
+- If the provider does not support it (no `end_session_endpoint` in the discovery document), only Redmine is logged out.
+- The ID token is kept on the server to pass it to the provider (encrypted if `database_cipher_key` is set).
+
+| Example providers | RP-Initiated Logout |
+| --- | --- |
+| Keycloak | Supported |
+| Microsoft Entra ID | Supported |
+| Okta | Supported |
+| Google | Not supported |
+
+
 ## Linking accounts
 
 Users are identified by the pair `(iss, sub)`, so changing an email address or a login has no effect.
@@ -188,11 +206,11 @@ Reference: [OpenID Connect](https://developers.google.com/identity/openid-connec
 - After login Redmine behaves as usual (new session, locked users refused, two-factor authentication, forced
   password change, `back_url` validation). Redmine's two-factor authentication is not skipped even if the
   provider used multiple factors.
-- The authorization code and client secret are filtered from logged parameters. Tokens are not logged or stored.
+- The authorization code and client secret are filtered from logged parameters. Tokens are not logged. The only one stored is the ID token, when logout at the provider (below) is enabled.
 
 ## Limitations
 
-- Logging out ends only the Redmine session (no RP-Initiated Logout).
+- Logging out at the provider does not log out of Redmine.
 - "Stay logged in" (autologin) is not supported.
 - Disabling a user at the provider does not lock the Redmine account. The password and API key keep working,
   so lock the user in Redmine too.

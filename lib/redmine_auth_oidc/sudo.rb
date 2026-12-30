@@ -25,8 +25,12 @@ module RedmineAuthOidc
       def successful_authentication(user)
         # Read before super, which resets the session
         by_provider = session[PENDING] == user.id
+        logout_token = session[Logout::PENDING]
         super
-        session[LOGIN] = user.id if by_provider
+        return unless by_provider
+
+        session[LOGIN] = user.id
+        session[Logout::TOKEN] = logout_token if logout_token
       end
     end
 

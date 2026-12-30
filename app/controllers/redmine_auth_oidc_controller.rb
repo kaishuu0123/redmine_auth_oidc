@@ -37,7 +37,7 @@ class RedmineAuthOidcController < AccountController
     case flow['mode']
     when 'link' then finish_link(flow, resolver)
     when 'sudo' then finish_sudo(flow, authentication, resolver)
-    else finish_login(flow, resolver)
+    else finish_login(flow, authentication, resolver)
     end
   rescue RedmineAuthOidc::Error => e
     oidc_failure(e, flow)
@@ -63,7 +63,7 @@ class RedmineAuthOidcController < AccountController
     raise RedmineAuthOidc::Error, 'no authorization code' if params[:code].blank?
   end
 
-  def finish_login(flow, resolver)
+  def finish_login(flow, authentication, resolver)
     return redirect_to(home_url) if User.current.logged?
 
     user = resolver.user
@@ -72,6 +72,11 @@ class RedmineAuthOidcController < AccountController
     params.delete(:autologin)
 
     session[RedmineAuthOidc::Sudo::PENDING] = user.id
+    session.delete(RedmineAuthOidc::Logout::PENDING)
+    if RedmineAuthOidc::Settings.idp_logout?
+      session[RedmineAuthOidc::Logout::PENDING] =
+        RedmineAuthOidcSession.remember(user, authentication.id_token)
+    end
     if !user.active?
       handle_inactive_user(user)
     elsif user.twofa_active?

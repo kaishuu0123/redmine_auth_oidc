@@ -59,6 +59,26 @@
 </fieldset>
 
 <fieldset class="box tabular">
+  <legend><%= l(:label_oidc_logout) %></legend>
+  <p><em class="info"><%= l(:text_oidc_logout) %></em></p>
+  <table class="list" style="margin-inline-start: 180px; width: auto;">
+    <thead><tr><th><%= l(:label_oidc_provider_example) %></th><th>RP-Initiated Logout</th></tr></thead>
+    <tbody>
+      <tr><td>Keycloak</td><td><%= l(:label_oidc_supported) %></td></tr>
+      <tr><td>Microsoft Entra ID</td><td><%= l(:label_oidc_supported) %></td></tr>
+      <tr><td>Okta</td><td><%= l(:label_oidc_supported) %></td></tr>
+      <tr><td>Google</td><td><%= l(:label_oidc_unsupported) %></td></tr>
+    </tbody>
+  </table>
+  <%= checkbox.call('idp_logout', :label_oidc_logout_at_provider) %>
+  <p>
+    <label><%= l(:field_oidc_post_logout_redirect_uri) %></label>
+    <code><%= RedmineAuthOidc::Settings.post_logout_redirect_uri %></code>
+    <em class="info"><%= l(:text_oidc_post_logout_redirect_uri) %></em>
+  </p>
+</fieldset>
+
+<fieldset class="box tabular">
   <legend><%= l(:label_oidc_claims) %></legend>
   <p><em class="info"><%= l(:text_oidc_claims) %></em></p>
   <%= text.call('login_claim', 30) %>

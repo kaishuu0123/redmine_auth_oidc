@@ -9,6 +9,9 @@ module RedmineAuthOidc
       @provider = Provider.for(Settings.issuer)
     end
 
+    # The validated token as received, after claims
+    attr_reader :id_token
+
     # Claims of the validated ID token
     def claims
       @claims ||= begin
@@ -16,7 +19,8 @@ module RedmineAuthOidc
         @access_token = tokens['access_token']
         IdToken.new(@provider, client_id: Settings.client_id, nonce: @flow['nonce']).
           verify(tokens['id_token']).
-          tap {|claims| check_hosted_domain(claims)}
+          tap {|claims| check_hosted_domain(claims)}.
+          tap {@id_token = tokens['id_token']}
       end
     end
 

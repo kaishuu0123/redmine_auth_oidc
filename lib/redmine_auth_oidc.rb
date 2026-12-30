@@ -28,6 +28,12 @@ module RedmineAuthOidc
     unless AccountController < RedmineAuthOidc::Sudo::AccountPatch
       AccountController.prepend RedmineAuthOidc::Sudo::AccountPatch
     end
+    unless AccountController < RedmineAuthOidc::Logout::AccountPatch
+      AccountController.prepend RedmineAuthOidc::Logout::AccountPatch
+    end
+    unless User.reflect_on_association(:redmine_auth_oidc_sessions)
+      User.has_many :redmine_auth_oidc_sessions, class_name: 'RedmineAuthOidcSession', dependent: :delete_all
+    end
     unless ApplicationController < RedmineAuthOidc::Sudo::ApplicationPatch
       ApplicationController.prepend RedmineAuthOidc::Sudo::ApplicationPatch
     end

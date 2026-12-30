@@ -16,6 +16,7 @@ module RedmineAuthOidc
       'link_by_email' => '0',
       'auto_create' => '1',
       'sudo_skip' => '0',
+      'idp_logout' => '0',
       'allowed_hosted_domains' => '',
       'login_claim' => 'preferred_username',
       'email_claim' => 'email',
@@ -73,6 +74,14 @@ module RedmineAuthOidc
       # For providers that cannot authenticate a logged in user again
       def sudo_skip?
         self[:sudo_skip] == '1'
+      end
+
+      def idp_logout?
+        self[:idp_logout] == '1'
+      end
+
+      def post_logout_redirect_uri
+        "#{Setting.protocol}://#{Setting.host_name.to_s.chomp('/')}/"
       end
 
       # Every Google account can authenticate, so without a domain restriction
