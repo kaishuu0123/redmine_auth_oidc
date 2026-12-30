@@ -1,11 +1,13 @@
-<%= title [l(:label_my_account), my_account_path], l(:label_oidc_account) %>
+<%= title l(:label_oidc_identities) %>
 
 <% if @identities.any? %>
-  <table class="list redmine-oidc-identities">
+  <table class="list redmine-auth-oidc-identities">
     <thead>
       <tr>
+        <th><%= l(:label_user) %></th>
         <th><%= l(:field_oidc_issuer) %></th>
         <th><%= l(:field_oidc_subject) %></th>
+        <th><%= l(:field_oidc_linked_via) %></th>
         <th><%= l(:field_last_login_on) %></th>
         <th></th>
       </tr>
@@ -13,23 +15,22 @@
     <tbody>
       <% @identities.each do |identity| %>
         <tr>
+          <td><%= link_to_user identity.user if identity.user %></td>
           <td><%= identity.issuer %></td>
           <td><%= identity.subject %></td>
+          <td><%= l("label_oidc_linked_via_#{identity.linked_via}") %></td>
           <td><%= format_time(identity.last_login_at) if identity.last_login_at %></td>
           <td class="buttons">
-            <%= link_to sprite_icon('link-break', l(:button_oidc_unlink)), redmine_oidc_identity_path(identity), class: 'icon icon-link-break',
+            <%= link_to sprite_icon('link-break', l(:button_oidc_unlink)), redmine_auth_oidc_identity_path(identity), class: 'icon icon-link-break',
                           method: :delete, data: {confirm: l(:text_are_you_sure)} %>
           </td>
         </tr>
       <% end %>
     </tbody>
   </table>
+  <span class="pagination"><%= pagination_links_full @identity_pages, @identity_count %></span>
 <% else %>
   <p class="nodata"><%= l(:label_no_data) %></p>
 <% end %>
 
-<% if RedmineOidc::Settings.enabled? && RedmineOidc::Settings.allow_self_link? &&
-      @identities.none? {|i| i.issuer == RedmineOidc::Settings.issuer } %>
-  <p><%= l(:text_oidc_link_description) %></p>
-  <%= button_to l(:button_oidc_link), redmine_oidc_link_path %>
-<% end %>
+<% html_title l(:label_oidc_identities) %>

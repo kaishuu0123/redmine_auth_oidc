@@ -2,7 +2,7 @@
 
 require 'jwt'
 
-module RedmineOidc
+module RedmineAuthOidc
   # Validation of an ID token (OpenID Connect Core 1.0, section 3.1.3.7)
   class IdToken
     # Google documents both forms of its issuer. The configured one is used
@@ -23,7 +23,7 @@ module RedmineOidc
       @nonce = nonce
     end
 
-    # Returns the claims of the token or raises RedmineOidc::Error
+    # Returns the claims of the token or raises RedmineAuthOidc::Error
     def verify(token)
       claims = verify_signature(token.to_s)
       verify_claims(claims)

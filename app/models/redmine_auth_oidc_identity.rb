@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # Link between a Redmine user and the (issuer, subject) pair of a provider
-class RedmineOidcIdentity < ApplicationRecord
+class RedmineAuthOidcIdentity < ApplicationRecord
   belongs_to :user, optional: true
 
   validates_presence_of :user_id, :issuer, :subject, :identity_digest, :linked_via
@@ -24,7 +24,7 @@ class RedmineOidcIdentity < ApplicationRecord
     identity.notify_owner(:mail_body_oidc_linked) unless via == 'created'
     identity
   rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique => e
-    raise RedmineOidc::LoginError.new(:error_oidc_cannot_link, "cannot save the identity: #{e.class.name}")
+    raise RedmineAuthOidc::LoginError.new(:error_oidc_cannot_link, "cannot save the identity: #{e.class.name}")
   end
 
   def touch_last_login!

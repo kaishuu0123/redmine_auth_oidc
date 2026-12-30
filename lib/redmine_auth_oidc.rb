@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module RedmineOidc
+module RedmineAuthOidc
   # Base class of every failure of the OpenID Connect flow. The message is
   # meant for the server log only and must never contain secrets or tokens.
   class Error < StandardError; end
@@ -19,22 +19,22 @@ module RedmineOidc
   FILTERED_PARAMETERS = [/\Acode\z/, /\Aclient_secret/].freeze
 
   def self.setup
-    unless User.reflect_on_association(:redmine_oidc_identities)
-      User.has_many :redmine_oidc_identities, class_name: 'RedmineOidcIdentity', dependent: :delete_all
+    unless User.reflect_on_association(:redmine_auth_oidc_identities)
+      User.has_many :redmine_auth_oidc_identities, class_name: 'RedmineAuthOidcIdentity', dependent: :delete_all
     end
-    unless SettingsController < RedmineOidc::SettingsControllerPatch
-      SettingsController.prepend RedmineOidc::SettingsControllerPatch
+    unless SettingsController < RedmineAuthOidc::SettingsControllerPatch
+      SettingsController.prepend RedmineAuthOidc::SettingsControllerPatch
     end
-    unless AccountController < RedmineOidc::Sudo::AccountPatch
-      AccountController.prepend RedmineOidc::Sudo::AccountPatch
+    unless AccountController < RedmineAuthOidc::Sudo::AccountPatch
+      AccountController.prepend RedmineAuthOidc::Sudo::AccountPatch
     end
-    unless ApplicationController < RedmineOidc::Sudo::ApplicationPatch
-      ApplicationController.prepend RedmineOidc::Sudo::ApplicationPatch
+    unless ApplicationController < RedmineAuthOidc::Sudo::ApplicationPatch
+      ApplicationController.prepend RedmineAuthOidc::Sudo::ApplicationPatch
     end
     filters = Rails.application.config.filter_parameters
     FILTERED_PARAMETERS.each {|f| filters << f unless filters.include?(f)}
     # Make sure the views hooks are registered
-    RedmineOidc::Hooks
+    RedmineAuthOidc::Hooks
   end
 
   def self.logger

@@ -1,21 +1,21 @@
 # frozen_string_literal: true
 
-Redmine::Plugin.register :redmine_oidc do
-  name 'Redmine OpenID Connect plugin'
-  author 'redmine_oidc contributors'
-  description 'OpenID Connect (authorization code flow + PKCE) login for Redmine / RedMica'
+Redmine::Plugin.register :redmine_auth_oidc do
+  name 'Redmine Auth OIDC'
+  author 'redmine_auth_oidc contributors'
+  description 'Log in to Redmine / RedMica with an external identity provider (OpenID Connect)'
   version '0.1.0'
   requires_redmine version_or_higher: '7.0'
 
-  settings default: RedmineOidc::Settings::DEFAULTS,
-           partial: 'settings/redmine_oidc_settings'
+  settings default: RedmineAuthOidc::Settings::DEFAULTS,
+           partial: 'settings/redmine_auth_oidc_settings'
 
-  menu :admin_menu, :redmine_oidc_identities,
-       {controller: 'redmine_oidc_identities', action: 'index'},
+  menu :admin_menu, :redmine_auth_oidc_identities,
+       {controller: 'redmine_auth_oidc_identities', action: 'index'},
        caption: :label_oidc_identities,
        icon: 'key',
-       html: {class: 'icon icon-key redmine-oidc-identities'}
+       html: {class: 'icon icon-key redmine-auth-oidc-identities'}
 end
 
 # init.rb is executed from a to_prepare block, so this is re-applied on reload.
-RedmineOidc.setup
+RedmineAuthOidc.setup

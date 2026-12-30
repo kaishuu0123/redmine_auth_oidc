@@ -1,14 +1,14 @@
 # frozen_string_literal: true
 
-module RedmineOidc
+module RedmineAuthOidc
   # Redmine's sudo mode asks for the password before sensitive actions, which
   # users of this plugin may not have. Sessions started through the provider
   # can authenticate there again instead.
   module Sudo
     # Set while a login through the provider is not finished (two-factor code)
-    PENDING = :redmine_oidc_pending
+    PENDING = :redmine_auth_oidc_pending
     # The user who logged in through the provider in this session
-    LOGIN = :redmine_oidc_login
+    LOGIN = :redmine_auth_oidc_login
 
     def self.session?(session)
       Settings.enabled? && User.current.logged? && session[LOGIN] == User.current.id
@@ -45,11 +45,11 @@ module RedmineOidc
         @sudo_form.original_fields = params.slice(*param_names)
         # The request cannot be replayed after the round trip, so go back to
         # the page it was sent from
-        @redmine_oidc_back_url = request.get? && !request.xhr? ? request.fullpath : request.referer
+        @redmine_auth_oidc_back_url = request.get? && !request.xhr? ? request.fullpath : request.referer
         no_store
         respond_to do |format|
-          format.html {render 'redmine_oidc/sudo'}
-          format.js   {render 'redmine_oidc/sudo'}
+          format.html {render 'redmine_auth_oidc/sudo'}
+          format.js   {render 'redmine_auth_oidc/sudo'}
         end
       end
     end

@@ -1,4 +1,4 @@
-<% value = lambda {|key| settings[key].nil? ? RedmineOidc::Settings::DEFAULTS[key] : settings[key] } %>
+<% value = lambda {|key| settings[key].nil? ? RedmineAuthOidc::Settings::DEFAULTS[key] : settings[key] } %>
 <% text = lambda do |key, size = 60|
      content_tag(:p,
        label_tag("settings_#{key}", l("field_oidc_#{key}")) +
@@ -14,7 +14,7 @@
 <%= checkbox.call('enabled') %>
 <p>
   <label><%= l(:field_oidc_redirect_uri) %></label>
-  <code id="redmine-oidc-redirect-uri"><%= RedmineOidc::Settings.redirect_uri %></code>
+  <code id="redmine-auth-oidc-redirect-uri"><%= RedmineAuthOidc::Settings.redirect_uri %></code>
   <em class="info"><%= l(:text_oidc_redirect_uri) %></em>
 </p>
 <%= text.call('issuer') %>
@@ -58,4 +58,4 @@
 <%= text.call('email_verified_claim', 30) %>
 <p><em class="info"><%= l(:text_oidc_email_verified_claim) %></em></p>
 
-<p><%= link_to l(:label_oidc_identities), redmine_oidc_identities_path %></p>
+<p><%= link_to l(:label_oidc_identities), redmine_auth_oidc_identities_path %></p>

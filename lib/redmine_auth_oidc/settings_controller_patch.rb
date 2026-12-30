@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
-module RedmineOidc
+module RedmineAuthOidc
   # The client secret is never sent back to the browser, so an empty field on
   # submission means "keep the current one".
   module SettingsControllerPatch
     def plugin
-      if request.post? && params[:id] == 'redmine_oidc' && params[:settings]
+      if request.post? && params[:id] == 'redmine_auth_oidc' && params[:settings]
         keep_or_encrypt_oidc_secret(params[:settings])
-        RedmineOidc::Provider.clear_cache
+        RedmineAuthOidc::Provider.clear_cache
       end
       super
     end
@@ -20,7 +20,7 @@ module RedmineOidc
         if settings.delete(:delete_client_secret) == '1'
           ''
         elsif secret.blank?
-          RedmineOidc::Settings[:client_secret_password]
+          RedmineAuthOidc::Settings[:client_secret_password]
         else
           Redmine::Ciphering.encrypt_text(secret)
         end

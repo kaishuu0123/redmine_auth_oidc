@@ -2,12 +2,12 @@
 
 require File.expand_path('../test_helper', File.dirname(File.expand_path(__FILE__)))
 
-class RedmineOidcIdTokenTest < ActiveSupport::TestCase
-  include RedmineOidcTestHelper
+class RedmineAuthOidcIdTokenTest < ActiveSupport::TestCase
+  include RedmineAuthOidcTestHelper
 
   def setup
     setup_oidc
-    @provider = RedmineOidc::Provider.for(FakeProvider::ISSUER)
+    @provider = RedmineAuthOidc::Provider.for(FakeProvider::ISSUER)
     @claims = @idp.default_claims('the-nonce')
   end
 
@@ -39,7 +39,7 @@ class RedmineOidcIdTokenTest < ActiveSupport::TestCase
   def test_google_issuer_without_scheme_only_for_google
     google = stub(issuer: 'https://accounts.google.com', jwks: @idp.published_keys)
     token = @idp.sign(@claims.merge('iss' => 'accounts.google.com'))
-    claims = RedmineOidc::IdToken.new(google, client_id: 'redmine', nonce: 'the-nonce').verify(token)
+    claims = RedmineAuthOidc::IdToken.new(google, client_id: 'redmine', nonce: 'the-nonce').verify(token)
     assert_equal 'https://accounts.google.com', claims['iss']
     assert_invalid token, 'issuer'
   end
@@ -80,7 +80,7 @@ class RedmineOidcIdTokenTest < ActiveSupport::TestCase
 
   def test_garbage
     ['', 'abc', 'a.b', 'a.b.c', 'a.b.c.d.e'].each do |token|
-      assert_raises(RedmineOidc::Error, token.inspect) {verify(token)}
+      assert_raises(RedmineAuthOidc::Error, token.inspect) {verify(token)}
     end
   end
 
@@ -136,16 +136,16 @@ class RedmineOidcIdTokenTest < ActiveSupport::TestCase
   # Discovery and transport
 
   def test_discovery_requires_https_endpoints
-    RedmineOidc::Provider.clear_cache
+    RedmineAuthOidc::Provider.clear_cache
     @idp.metadata = @idp.metadata.merge('token_endpoint' => 'http://idp.example.test/token')
-    assert_raises(RedmineOidc::Error) {RedmineOidc::Provider.for(FakeProvider::ISSUER).metadata}
+    assert_raises(RedmineAuthOidc::Error) {RedmineAuthOidc::Provider.for(FakeProvider::ISSUER).metadata}
   end
 
   def test_secure_urls
-    assert RedmineOidc::Http.secure_url?('https://idp.example.test/')
-    assert RedmineOidc::Http.secure_url?('http://localhost:8080/realm')
+    assert RedmineAuthOidc::Http.secure_url?('https://idp.example.test/')
+    assert RedmineAuthOidc::Http.secure_url?('http://localhost:8080/realm')
     ['http://idp.example.test/', 'ftp://localhost/', 'https:///x', '/relative', '', 'http://exa mple/'].each do |url|
-      assert_not RedmineOidc::Http.secure_url?(url), url.inspect
+      assert_not RedmineAuthOidc::Http.secure_url?(url), url.inspect
     end
   end
 
@@ -162,9 +162,9 @@ class RedmineOidcIdTokenTest < ActiveSupport::TestCase
       end
     end
     url = "http://127.0.0.1:#{server.addr[1]}/x"
-    assert_equal({'a' => 1}, RedmineOidc::Http.get_json(url))
-    assert_match(/HTTP 302/, assert_raises(RedmineOidc::Error) {RedmineOidc::Http.get_json(url)}.message)
-    error = assert_raises(RedmineOidc::Error) {RedmineOidc::Http.get_json(url)}
+    assert_equal({'a' => 1}, RedmineAuthOidc::Http.get_json(url))
+    assert_match(/HTTP 302/, assert_raises(RedmineAuthOidc::Error) {RedmineAuthOidc::Http.get_json(url)}.message)
+    error = assert_raises(RedmineAuthOidc::Error) {RedmineAuthOidc::Http.get_json(url)}
     assert_not_includes error.message, 'secret-garbage'
   ensure
     thread&.kill
@@ -179,21 +179,21 @@ class RedmineOidcIdTokenTest < ActiveSupport::TestCase
   end
 
   def verify(token)
-    RedmineOidc::IdToken.new(@provider, client_id: FakeProvider::CLIENT_ID, nonce: 'the-nonce').verify(token)
+    RedmineAuthOidc::IdToken.new(@provider, client_id: FakeProvider::CLIENT_ID, nonce: 'the-nonce').verify(token)
   end
 
   def assert_invalid(token, reason)
-    error = assert_raises(RedmineOidc::Error, reason) {verify(token)}
+    error = assert_raises(RedmineAuthOidc::Error, reason) {verify(token)}
     assert_includes error.message, reason
   end
 
   def with_refresh_interval(seconds)
-    original = RedmineOidc::Provider::MIN_REFRESH_INTERVAL
-    RedmineOidc::Provider.send(:remove_const, :MIN_REFRESH_INTERVAL)
-    RedmineOidc::Provider.const_set(:MIN_REFRESH_INTERVAL, seconds)
+    original = RedmineAuthOidc::Provider::MIN_REFRESH_INTERVAL
+    RedmineAuthOidc::Provider.send(:remove_const, :MIN_REFRESH_INTERVAL)
+    RedmineAuthOidc::Provider.const_set(:MIN_REFRESH_INTERVAL, seconds)
     yield
   ensure
-    RedmineOidc::Provider.send(:remove_const, :MIN_REFRESH_INTERVAL)
-    RedmineOidc::Provider.const_set(:MIN_REFRESH_INTERVAL, original)
+    RedmineAuthOidc::Provider.send(:remove_const, :MIN_REFRESH_INTERVAL)
+    RedmineAuthOidc::Provider.const_set(:MIN_REFRESH_INTERVAL, original)
   end
 end

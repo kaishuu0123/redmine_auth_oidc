@@ -15,7 +15,7 @@ class FakeProvider
       FakeProvider.current ? FakeProvider.current.handle(uri, request) : super
     end
   end
-  RedmineOidc::Http.singleton_class.prepend(Transport)
+  RedmineAuthOidc::Http.singleton_class.prepend(Transport)
 
   class << self
     attr_accessor :current
@@ -105,11 +105,11 @@ class FakeProvider
   end
 end
 
-module RedmineOidcTestHelper
+module RedmineAuthOidcTestHelper
   def setup_oidc
-    RedmineOidc::Provider.clear_cache
+    RedmineAuthOidc::Provider.clear_cache
     @idp = FakeProvider.current = FakeProvider.new
-    Setting.plugin_redmine_oidc = RedmineOidc::Settings::DEFAULTS.merge(
+    Setting.plugin_redmine_auth_oidc = RedmineAuthOidc::Settings::DEFAULTS.merge(
       'enabled' => '1',
       'issuer' => FakeProvider::ISSUER,
       'client_id' => FakeProvider::CLIENT_ID,
@@ -119,17 +119,17 @@ module RedmineOidcTestHelper
 
   def teardown_oidc
     FakeProvider.current = nil
-    RedmineOidc::Provider.clear_cache
+    RedmineAuthOidc::Provider.clear_cache
   end
 
   def configure_oidc(settings)
-    Setting.plugin_redmine_oidc = Setting.plugin_redmine_oidc.to_h.merge(settings.stringify_keys)
+    Setting.plugin_redmine_auth_oidc = Setting.plugin_redmine_auth_oidc.to_h.merge(settings.stringify_keys)
   end
 
   def link_identity(user, sub = 'sub-1', via = 'self')
-    RedmineOidcIdentity.create!(
+    RedmineAuthOidcIdentity.create!(
       user: user, issuer: FakeProvider::ISSUER, subject: sub, linked_via: via,
-      identity_digest: RedmineOidcIdentity.digest_for(FakeProvider::ISSUER, sub)
+      identity_digest: RedmineAuthOidcIdentity.digest_for(FakeProvider::ISSUER, sub)
     )
   end
 end

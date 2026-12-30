@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module RedmineOidc
+module RedmineAuthOidc
   # Discovery document and signing keys of the identity provider, cached in
   # process memory.
   class Provider

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module RedmineOidc
+module RedmineAuthOidc
   # Exchanges an authorization code for a validated set of claims
   class Authentication
     def initialize(code, flow)
@@ -83,7 +83,7 @@ module RedmineOidc
     def fetch_userinfo(url)
       Http.get_json(url, 'Authorization' => "Bearer #{@access_token}")
     rescue Error => e
-      RedmineOidc.logger.warn("redmine_oidc: UserInfo request failed: #{e.message}")
+      RedmineAuthOidc.logger.warn("redmine_auth_oidc: UserInfo request failed: #{e.message}")
       nil
     end
   end

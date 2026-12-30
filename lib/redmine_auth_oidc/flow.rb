@@ -3,11 +3,11 @@
 require 'securerandom'
 require 'digest'
 
-module RedmineOidc
+module RedmineAuthOidc
   # One authorization request and the data that binds its callback to the
   # browser session which started it.
   module Flow
-    SESSION_KEY = :redmine_oidc_flow
+    SESSION_KEY = :redmine_auth_oidc_flow
     LIFETIME = 600
     # The session lives in a cookie, so the size of back_url is limited
     MAX_BACK_URL_LENGTH = 2000

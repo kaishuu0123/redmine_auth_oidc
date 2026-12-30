@@ -1,0 +1,3 @@
+<% if controller_name == 'account' && action_name == 'login' && RedmineAuthOidc::Settings.enabled? %>
+  <%= stylesheet_link_tag 'redmine_auth_oidc', plugin: 'redmine_auth_oidc' %>
+<% end %>

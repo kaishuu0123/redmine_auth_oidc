@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module RedmineOidc
+module RedmineAuthOidc
   # Typed access to the plugin settings
   module Settings
     DEFAULTS = {
@@ -26,7 +26,7 @@ module RedmineOidc
 
     class << self
       def [](name)
-        value = (Setting.plugin_redmine_oidc || {})[name.to_s]
+        value = (Setting.plugin_redmine_auth_oidc || {})[name.to_s]
         value.nil? ? DEFAULTS[name.to_s] : value.to_s
       end
 

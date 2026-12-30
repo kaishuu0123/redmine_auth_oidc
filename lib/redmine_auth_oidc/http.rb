@@ -3,7 +3,7 @@
 require 'net/http'
 require 'json'
 
-module RedmineOidc
+module RedmineAuthOidc
   # Minimal JSON over HTTPS client for the identity provider
   module Http
     TIMEOUT = 10

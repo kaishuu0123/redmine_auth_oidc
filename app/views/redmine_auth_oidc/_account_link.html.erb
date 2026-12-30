@@ -1,0 +1,3 @@
+<% if RedmineAuthOidc::Settings.enabled? || User.current.redmine_auth_oidc_identities.exists? %>
+  <%= link_to sprite_icon('key', l(:label_oidc_account)), redmine_auth_oidc_account_path, class: 'icon icon-key' %>
+<% end %>

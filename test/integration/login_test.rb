@@ -2,8 +2,8 @@
 
 require File.expand_path('../test_helper', File.dirname(File.expand_path(__FILE__)))
 
-class RedmineOidcLoginTest < Redmine::IntegrationTest
-  include RedmineOidcTestHelper
+class RedmineAuthOidcLoginTest < Redmine::IntegrationTest
+  include RedmineAuthOidcTestHelper
 
   def setup
     setup_oidc
@@ -20,7 +20,7 @@ class RedmineOidcLoginTest < Redmine::IntegrationTest
   def test_login_page_has_the_button_and_keeps_the_password_form
     get '/login', params: {back_url: 'http://www.example.com/issues'}
     assert_response :success
-    assert_select 'form#redmine-oidc-login-form[action=?][method=post]', '/oidc/login' do
+    assert_select 'form#redmine-auth-oidc-login-form[action=?][method=post]', '/oidc/login' do
       assert_select 'input[name=back_url][value=?]', '/issues'
       assert_select 'input[type=submit][value=?]', 'Log in with OpenID Connect'
     end
@@ -30,7 +30,7 @@ class RedmineOidcLoginTest < Redmine::IntegrationTest
   def test_disabled_plugin_hides_the_button_and_the_routes
     configure_oidc('enabled' => '0')
     get '/login'
-    assert_select '#redmine-oidc-login', 0
+    assert_select '#redmine-auth-oidc-login', 0
     post '/oidc/login'
     assert_response :not_found
     get '/oidc/callback', params: {code: 'x', state: 'y'}
@@ -78,9 +78,9 @@ class RedmineOidcLoginTest < Redmine::IntegrationTest
     sign_in
     assert_redirected_to '/my/page'
     assert_equal @user.id, session[:user_id]
-    assert_nil session[:redmine_oidc_flow]
+    assert_nil session[:redmine_auth_oidc_flow]
     assert User.verify_session_token(@user.id, session[:tk])
-    assert_not_nil RedmineOidcIdentity.lookup(FakeProvider::ISSUER, 'sub-1').last_login_at
+    assert_not_nil RedmineAuthOidcIdentity.lookup(FakeProvider::ISSUER, 'sub-1').last_login_at
     # no UserInfo request is needed for a linked account
     assert_not_includes @idp.requests, '/realm/userinfo'
     token_request = @idp.token_requests.sole
@@ -224,7 +224,7 @@ class RedmineOidcLoginTest < Redmine::IntegrationTest
     post '/logout'
     @idp.token_status = 401
     sign_in
-    assert_includes log.string, 'redmine_oidc'
+    assert_includes log.string, 'redmine_auth_oidc'
     [code, 's3cret', 'at-secret-value', 'eyJ'].each do |secret|
       assert_not_includes log.string, secret
     end
@@ -294,7 +294,7 @@ class RedmineOidcLoginTest < Redmine::IntegrationTest
     profile('email' => @user.mail, 'email_verified' => true)
     sign_in
     assert_failure(:error_oidc_no_account)
-    assert_equal 0, RedmineOidcIdentity.count
+    assert_equal 0, RedmineAuthOidcIdentity.count
   end
 
   def test_email_linking
@@ -302,7 +302,7 @@ class RedmineOidcLoginTest < Redmine::IntegrationTest
     profile('email' => @user.mail.upcase, 'email_verified' => true)
     sign_in
     assert_equal @user.id, session[:user_id]
-    assert_equal 'email', @user.redmine_oidc_identities.sole.linked_via
+    assert_equal 'email', @user.redmine_auth_oidc_identities.sole.linked_via
     assert_equal [@user.mail], ActionMailer::Base.deliveries.last.to
   end
 
@@ -313,7 +313,7 @@ class RedmineOidcLoginTest < Redmine::IntegrationTest
       sign_in
       assert_failure(:error_oidc_cannot_link)
     end
-    assert_equal 0, RedmineOidcIdentity.count
+    assert_equal 0, RedmineAuthOidcIdentity.count
   end
 
   def test_email_linking_never_links_administrators
@@ -321,7 +321,7 @@ class RedmineOidcLoginTest < Redmine::IntegrationTest
     profile('email' => User.find(1).mail, 'email_verified' => true)
     sign_in
     assert_failure(:error_oidc_cannot_link)
-    assert_equal 0, RedmineOidcIdentity.count
+    assert_equal 0, RedmineAuthOidcIdentity.count
   end
 
   def test_email_linking_skips_inactive_users
@@ -332,7 +332,7 @@ class RedmineOidcLoginTest < Redmine::IntegrationTest
       sign_in
       assert_failure(:error_oidc_cannot_link)
     end
-    assert_equal 0, RedmineOidcIdentity.count
+    assert_equal 0, RedmineAuthOidcIdentity.count
   end
 
   def test_email_linking_ignores_additional_addresses
@@ -363,7 +363,7 @@ class RedmineOidcLoginTest < Redmine::IntegrationTest
     @idp.userinfo = {'sub' => 'sub-2', 'email' => @user.mail, 'email_verified' => true}
     sign_in
     assert_failure
-    assert_equal 0, RedmineOidcIdentity.count
+    assert_equal 0, RedmineAuthOidcIdentity.count
   end
 
   # Provider specific behaviour
@@ -422,7 +422,7 @@ class RedmineOidcLoginTest < Redmine::IntegrationTest
     configure_oidc('auto_create' => '1')
     with_settings self_registration: '3' do
       profile(new_person)
-      assert_difference(['User.count', 'RedmineOidcIdentity.count']) {sign_in}
+      assert_difference(['User.count', 'RedmineAuthOidcIdentity.count']) {sign_in}
       user = User.find_by_login('taro')
       assert_equal user.id, session[:user_id]
       assert_equal %w(Taro Yamada taro@example.net), [user.firstname, user.lastname, user.mail]
@@ -457,7 +457,7 @@ class RedmineOidcLoginTest < Redmine::IntegrationTest
     configure_oidc('auto_create' => '1')
     with_settings self_registration: '3' do
       profile(new_person.merge('email' => @user.mail))
-      assert_no_difference(['User.count', 'RedmineOidcIdentity.count']) {sign_in}
+      assert_no_difference(['User.count', 'RedmineAuthOidcIdentity.count']) {sign_in}
       assert_failure(:error_oidc_cannot_create)
     end
   end

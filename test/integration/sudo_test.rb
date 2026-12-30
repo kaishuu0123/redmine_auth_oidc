@@ -2,8 +2,8 @@
 
 require File.expand_path('../test_helper', File.dirname(File.expand_path(__FILE__)))
 
-class RedmineOidcSudoTest < Redmine::IntegrationTest
-  include RedmineOidcTestHelper
+class RedmineAuthOidcSudoTest < Redmine::IntegrationTest
+  include RedmineAuthOidcTestHelper
 
   def setup
     # Redmine's test helper turns sudo mode off
@@ -22,7 +22,7 @@ class RedmineOidcSudoTest < Redmine::IntegrationTest
     expire_sudo_mode!
     get '/my/api_key'
     assert_response :success
-    assert_select '#redmine-oidc-sudo form[action=?][method=post]', '/oidc/sudo' do
+    assert_select '#redmine-auth-oidc-sudo form[action=?][method=post]', '/oidc/sudo' do
       assert_select 'input[name=back_url][value=?]', '/my/api_key'
     end
     assert_select '#sudo-form input[name=sudo_password]'
@@ -33,7 +33,7 @@ class RedmineOidcSudoTest < Redmine::IntegrationTest
     expire_sudo_mode!
     get '/my/api_key'
     assert_select '#sudo-form'
-    assert_select '#redmine-oidc-sudo', 0
+    assert_select '#redmine-auth-oidc-sudo', 0
   end
 
   def test_reauthentication_activates_sudo_mode
@@ -85,7 +85,7 @@ class RedmineOidcSudoTest < Redmine::IntegrationTest
     assert_equal @user.id, session[:user_id]
     expire_sudo_mode!
     get '/my/api_key'
-    assert_select '#redmine-oidc-sudo'
+    assert_select '#redmine-auth-oidc-sudo'
   end
 
   def test_skip_option_only_affects_sessions_of_the_provider

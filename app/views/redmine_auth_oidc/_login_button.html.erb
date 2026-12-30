@@ -1,0 +1,8 @@
+<% if RedmineAuthOidc::Settings.enabled? %>
+<div id="redmine-auth-oidc-login" class="redmine-auth-oidc-login">
+  <%= form_tag(redmine_auth_oidc_login_path, id: 'redmine-auth-oidc-login-form') do %>
+    <%= back_url_hidden_field_tag %>
+    <%= submit_tag RedmineAuthOidc::Settings.button_label, name: nil, id: 'redmine-auth-oidc-login-submit' %>
+  <% end %>
+</div>
+<% end %>

@@ -1,4 +1,4 @@
-# redmine_oidc
+# Redmine Auth OIDC
 
 Redmine / RedMica に OpenID Connect（認可コードフロー + PKCE）でログインするためのプラグインです。
 パスワードログインはそのまま残るため、IdP の設定を誤っても管理者が締め出されることはありません。
@@ -18,18 +18,18 @@ Redmine / RedMica に OpenID Connect（認可コードフロー + PKCE）でロ�
 
 ```sh
 cd /path/to/redmine
-cp -r /path/to/redmine_oidc plugins/redmine_oidc
+cp -r /path/to/redmine_auth_oidc plugins/redmine_auth_oidc
 bundle install
 bundle exec rails redmine:plugins:migrate RAILS_ENV=production
 ```
 
-Redmine を再起動し、「管理 > プラグイン > Redmine OpenID Connect plugin > 設定」を開きます。
+Redmine を再起動し、「管理 > プラグイン > Redmine Auth OIDC > 設定」を開きます。
 
 アンインストール:
 
 ```sh
-bundle exec rails redmine:plugins:migrate NAME=redmine_oidc VERSION=0 RAILS_ENV=production
-rm -rf plugins/redmine_oidc
+bundle exec rails redmine:plugins:migrate NAME=redmine_auth_oidc VERSION=0 RAILS_ENV=production
+rm -rf plugins/redmine_auth_oidc
 ```
 
 ## 事前確認
@@ -187,11 +187,11 @@ Redmine の利用者を信頼できる環境でのみ有効にし、移行が終
 
 ## テスト
 
-Redmine のディレクトリで実行します（`plugins/redmine_oidc` に配置した状態）。
+Redmine のディレクトリで実行します（`plugins/redmine_auth_oidc` に配置した状態）。
 
 ```sh
 bundle exec rails redmine:plugins:migrate RAILS_ENV=test
-bundle exec rails redmine:plugins:test NAME=redmine_oidc RAILS_ENV=test
+bundle exec rails redmine:plugins:test NAME=redmine_auth_oidc RAILS_ENV=test
 ```
 
 ## ライセンス

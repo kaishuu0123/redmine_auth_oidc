@@ -1,7 +1,0 @@
-<div class="box" id="redmine-oidc-sudo">
-  <%= form_tag redmine_oidc_sudo_path, method: :post do %>
-    <%= hidden_field_tag 'back_url', @redmine_oidc_back_url %>
-    <p><%= l(:text_oidc_sudo) %></p>
-    <%= submit_tag l(:button_oidc_sudo) %>
-  <% end %>
-</div>

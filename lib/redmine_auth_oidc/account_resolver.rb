@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module RedmineOidc
+module RedmineAuthOidc
   # Finds, links or creates the Redmine account of an authenticated identity.
   # The returned user is not necessarily active.
   class AccountResolver
@@ -9,7 +9,7 @@ module RedmineOidc
     end
 
     def user
-      identity = RedmineOidcIdentity.lookup(claims['iss'], claims['sub'])
+      identity = RedmineAuthOidcIdentity.lookup(claims['iss'], claims['sub'])
       if identity && identity.user.nil?
         identity.destroy
         identity = nil
@@ -21,22 +21,22 @@ module RedmineOidc
 
     # The account already linked to the identity; nothing is linked or created
     def linked_user
-      RedmineOidcIdentity.lookup(claims['iss'], claims['sub'])&.user
+      RedmineAuthOidcIdentity.lookup(claims['iss'], claims['sub'])&.user
     end
 
     # Explicit linking by a user who is already logged in
     def link_to(user)
-      identity = RedmineOidcIdentity.lookup(claims['iss'], claims['sub'])
+      identity = RedmineAuthOidcIdentity.lookup(claims['iss'], claims['sub'])
       if identity
         refuse(:error_oidc_identity_taken, 'identity already linked to another user') unless identity.user_id == user.id
 
         return identity
       end
-      if RedmineOidcIdentity.exists?(user_id: user.id, issuer: claims['iss'])
+      if RedmineAuthOidcIdentity.exists?(user_id: user.id, issuer: claims['iss'])
         refuse(:error_oidc_already_linked, 'user already linked to another identity')
       end
 
-      RedmineOidcIdentity.link!(user, claims, 'self')
+      RedmineAuthOidcIdentity.link!(user, claims, 'self')
     end
 
     private
@@ -79,11 +79,11 @@ module RedmineOidc
       unless user.mail.to_s.casecmp?(email)
         refuse(:error_oidc_cannot_link, "not the default address of #{user.login}")
       end
-      if RedmineOidcIdentity.exists?(user_id: user.id, issuer: claims['iss'])
+      if RedmineAuthOidcIdentity.exists?(user_id: user.id, issuer: claims['iss'])
         refuse(:error_oidc_cannot_link, "#{user.login} is linked to another identity")
       end
 
-      identity = RedmineOidcIdentity.link!(user, claims, 'email')
+      identity = RedmineAuthOidcIdentity.link!(user, claims, 'email')
       identity.touch_last_login!
       user
     end
@@ -108,10 +108,10 @@ module RedmineOidc
           refuse(:error_oidc_cannot_create, "invalid account: #{user.errors.full_messages.join(', ')}")
         end
 
-        RedmineOidcIdentity.link!(user, claims, 'created').touch_last_login!
+        RedmineAuthOidcIdentity.link!(user, claims, 'created').touch_last_login!
       end
       notify(user, activation)
-      RedmineOidc.logger.info("redmine_oidc: created user '#{user.login}' (id=#{user.id})")
+      RedmineAuthOidc.logger.info("redmine_auth_oidc: created user '#{user.login}' (id=#{user.id})")
       user
     end
 
