@@ -1,199 +1,203 @@
 # Redmine Auth OIDC
 
-Redmine / RedMica に OpenID Connect（認可コードフロー + PKCE）でログインするためのプラグインです。
-パスワードログインはそのまま残るため、IdP の設定を誤っても管理者が締め出されることはありません。
+Log in to Redmine / RedMica with an external identity provider using OpenID Connect
+(authorization code flow with PKCE). Password login keeps working, so a wrong provider setting
+never locks the administrator out.
 
-## 動作環境
+日本語: [README_ja.md](README_ja.md)
 
-| 対象 | 状況 |
-| --- | --- |
-| Redmine 7.0-stable (Rails 8.1) | テスト済み (SQLite) |
-| RedMica stable-4.2 | テスト済み (SQLite) |
-| MySQL / PostgreSQL | 未検証 |
-| 実際の IdP (Entra ID, Okta, Keycloak, Google) | 未検証（テストは擬似プロバイダと実際の署名付き JWT で実施） |
+## Requirements
 
-依存 gem は [jwt](https://github.com/jwt/ruby-jwt) 3.2.0 以上だけです。
+- Redmine 6.1 or 7.0, or RedMica 4.2
+- Ruby 3.2 or later (RedMica 4.2 needs 3.3 or later)
+- MySQL, MariaDB, PostgreSQL or SQLite
 
-## インストール
+The only identity provider it has been tried with is Keycloak 26.8 (login, account creation and
+sudo mode re-authentication). Entra ID, Okta and Google have not been tried.
+
+The only additional gem is [jwt](https://github.com/jwt/ruby-jwt) 3.2.0 or later.
+
+## Installation
 
 ```sh
 cd /path/to/redmine
-cp -r /path/to/redmine_auth_oidc plugins/redmine_auth_oidc
+git clone https://github.com/kaishuu0123/redmine_auth_oidc.git plugins/redmine_auth_oidc   # keep this directory name
 bundle install
 bundle exec rails redmine:plugins:migrate RAILS_ENV=production
 ```
 
-Redmine を再起動し、「管理 > プラグイン > Redmine Auth OIDC > 設定」を開きます。
+Restart Redmine and open "Administration > Plugins > Redmine Auth OIDC > Configure".
 
-アンインストール:
+To uninstall:
 
 ```sh
 bundle exec rails redmine:plugins:migrate NAME=redmine_auth_oidc VERSION=0 RAILS_ENV=production
 rm -rf plugins/redmine_auth_oidc
 ```
 
-## 事前確認
+## Before you start
 
-* 「管理 > 設定 > 全般」の **ホスト名とパス** と **プロトコル** を、利用者がアクセスする URL に合わせてください。
-  リダイレクト URI（`https://<ホスト名とパス>/oidc/callback`）はここから生成します。
-  利用者が別のホスト名でアクセスすると、セッションが引き継がれずログインに失敗します。
-* 本番では HTTPS を使ってください。IdP 側の URL は HTTPS が必須です（`localhost` / `127.0.0.1` のみ HTTP 可）。
-* Redmine サーバーから IdP へ HTTPS で接続できる必要があります（環境変数 `https_proxy` に従います）。
+- Set **Host name and path** and **Protocol** in "Administration > Settings > General" to the URL your users use.
+  The redirect URI (`https://<host name and path>/oidc/callback`) is built from them. A user who reaches
+  Redmine by another host name cannot log in, because the session is not carried over.
+- Use HTTPS in production. Provider URLs must be HTTPS (HTTP is allowed only for `localhost` / `127.0.0.1`).
+- The Redmine server must be able to reach the provider over HTTPS (the `https_proxy` environment variable is honored).
 
-## 設定項目
+## Settings
 
-| 項目 | 説明 |
+| Setting | Description |
 | --- | --- |
-| Issuer URL | ディスカバリ文書の `issuer` と完全に一致させます（末尾の `/` の有無も含む） |
-| クライアントID / シークレット | シークレットは画面に再表示されません。空欄で保存すると現在値を維持します。`config/configuration.yml` の `database_cipher_key` を設定していれば暗号化して保存します。パブリッククライアントの場合は空欄 |
-| スコープ | 既定は `openid profile email` |
-| ユーザー自身による連携を許可 | 既定は有効。「個人設定」の「OpenID Connect連携」から本人が連携できます |
-| メールアドレスで自動連携 | 既定は無効（下記参照） |
-| 初回ログイン時にユーザーを作成 | 既定は無効（下記参照） |
-| 許可するGoogle Workspaceドメイン | 指定すると ID トークンの `hd` クレームを必須にします（Google 専用） |
-| 各クレーム名 | ログインID、メール、名、姓、メール確認済みのクレーム |
+| Issuer URL | Must match `issuer` in the discovery document exactly, including a trailing `/` |
+| Client ID / Client secret | The secret is never shown again; leave it empty to keep it. It is encrypted if `database_cipher_key` is set in `config/configuration.yml`. Leave empty for a public client |
+| Scopes | `openid profile email` by default |
+| Users may link their account | On by default. Users link from "My account" |
+| Link by email address | Off by default (see below) |
+| Create users on first login | Off by default (see below) |
+| Allowed Google Workspace domains | Requires the `hd` claim of the ID token to be one of them (Google only) |
+| Claim for ... | Claims used for login, email, first name, last name and verified email |
 
-## 重要な操作の前の再認証 (sudo モード)
+## Re-authentication for sensitive actions (sudo mode)
 
-Redmine は、API キーの表示やユーザーの管理などの前にパスワードの再入力を求めます (`sudo_mode`、既定で有効)。
-OpenID Connect で作られたアカウントの利用者はパスワードを知らないため、OpenID Connect でログインした利用者には、次のどちらかで対応します。
+Redmine asks for the password again before actions such as showing the API key or managing users
+(`sudo_mode`, on by default). Users whose account was created through OpenID Connect do not know their
+password, so users who logged in with OpenID Connect are handled in one of two ways.
 
-* **IdP で再認証する (既定)**: パスワード欄の上に「IDプロバイダで再認証」ボタンを出します。IdP には `prompt=login` と `max_age=0` を指定して
-  再ログインを求め、戻ったときに ID トークンの `auth_time` を確認します。指定を無視する IdP では再認証に失敗します。
-  入力中の内容は引き継がれないため、戻ったあとに操作し直してください。パスワードを持つ利用者は、従来どおりパスワードでも確認できます。
-* **再確認を省く (設定「SSOの利用者は再確認を省く」、既定は無効)**: `prompt=login` と `max_age=0` による再認証に対応していない IdP 向けです。
-  OpenID Connect でログインした利用者には再確認を求めません。その分、ログインしたままの端末を他人が操作した場合の歯止めがなくなります。
-  パスワードでログインした利用者には、これまでどおり求めます。
+- **Authenticate again at the provider (default)**: a button above the password field sends the user to the
+  provider with `prompt=login` and `max_age=0`, and the `auth_time` of the returned ID token is checked.
+  A provider that ignores the request makes the re-authentication fail. Input is not carried over, so the
+  action has to be repeated. Users who have a password can still use it.
+- **"Do not ask SSO users again" (off by default)**: for providers that do not support this re-authentication.
+  Users who logged in with OpenID Connect are not asked, which also removes the protection against somebody
+  else using a session left open. Users who logged in with a password are still asked.
 
-Google は再認証の要求に対応していません ([公式の説明](https://developers.google.com/identity/siwg/security-bundle))。
-Google を使う場合は「再確認を省く」を有効にしてください。
+Google does not support re-authentication requests
+([documentation](https://developers.google.com/identity/siwg/security-bundle)). With Google, turn on
+"Do not ask SSO users again".
 
-## アカウントの紐付け
+## Linking accounts
 
-ユーザーは `(iss, sub)` の組で識別します。メールアドレスやログインIDが変わっても影響を受けません。
+Users are identified by the pair `(iss, sub)`, so changing an email address or a login has no effect.
 
-1. **本人による連携（推奨）**: パスワードでログインし、「個人設定 > OpenID Connect連携 > アカウントを連携する」。
-   連携すると本人にセキュリティ通知メールが届きます。管理者アカウントはこの方法でのみ連携できます。
-2. **メールアドレスで自動連携**（設定で有効化した場合のみ）: 次をすべて満たすときに連携します。
-   * IdP が確認済み（`email_verified` が true）のメールアドレスを返す
-   * そのアドレスが、有効なユーザーの **デフォルトの** メールアドレスと一致する
-   * そのユーザーが管理者ではなく、同じプロバイダの別の ID と未連携
-3. **自動作成**（設定で有効化した場合のみ）: 「管理 > 設定 > 認証」の「ユーザーによるアカウント登録」に従います。
+1. **By the user (recommended)**: log in with the password and choose "My account > OpenID Connect > Link my account".
+   A security notification is sent to the user. Administrator accounts can only be linked this way.
+2. **By email address** (if enabled): only when all of these are true.
+   - The provider returns a verified email address (`email_verified` is true)
+   - The address is the **default** address of an active user
+   - That user is not an administrator and has no other identity of the same provider
+3. **Automatic account creation** (if enabled): follows "Administration > Settings > Authentication > Self-registration".
 
-| ユーザーによるアカウント登録 | 自動作成の動作 |
+| Self-registration | What automatic creation does |
 | --- | --- |
-| 無効 | 作成しない |
-| メールでアカウントを有効化 | メール確認済みなら有効、未確認なら有効化メールを送信 |
-| 手動でアカウントを有効化 | 承認待ちで作成し、管理者に通知 |
-| 自動でアカウントを有効化 | 有効な状態で作成 |
+| Disabled | Creates nothing |
+| Account activation by email | Active if the address is verified, otherwise an activation email is sent |
+| Manual account activation | Created as registered; administrators are notified |
+| Automatic account activation | Created as active |
 
-ログインIDはログインIDのクレーム（既定 `preferred_username`）、使えない場合はメールアドレスです。
-どちらも使用済みなら作成しません。許可/禁止メールドメインの設定も適用されます。
-必須のユーザーカスタムフィールドがある場合、自動作成は失敗します。
+The login is taken from the login claim (`preferred_username` by default), or else the email address.
+Nothing is created if both are taken. Allowed and denied email domains apply. Automatic creation fails
+if there are required user custom fields.
 
-管理者は「管理 > OpenID Connect連携アカウント」で連携の一覧確認と解除ができます。
+Administrators can list and remove links under "Administration > OpenID Connect accounts".
 
-### メールアドレスで自動連携を有効にする前に
+### Before you enable linking by email address
 
-Redmine では、ユーザーが自分のメールアドレスを所有確認なしで変更できます。
-悪意のある利用者が、まだ Redmine にいない他人のアドレスを自分のアカウントに先に登録しておくと、
-その人が OpenID Connect で初めてログインしたときに、そのアカウントに紐付いてしまいます。
-Redmine の利用者を信頼できる環境でのみ有効にし、移行が終わったら無効に戻すことをおすすめします。
+Redmine lets users change their email address without proving they own it. Somebody can register another
+person's address, who is not yet in Redmine, on their own account; when that person first logs in with
+OpenID Connect, they are linked to that account. Enable this only where you can trust your Redmine users,
+and turn it off again when the migration is over.
 
-## IdP ごとの設定
+## Provider setup
 
-管理画面の表示名は変更されることがあります。いずれの IdP でも、リダイレクト URI には
-プラグイン設定画面に表示される値を登録してください。
+Names in the administration consoles may change. Register the redirect URI shown on the plugin settings page.
 
-### Microsoft Entra ID
+### Microsoft Entra ID (not tried)
 
-1. Microsoft Entra 管理センターの「Entra ID > アプリの登録 > 新規登録」で、サポートするアカウントの種類を
-   **この組織ディレクトリのみ（シングルテナント）** にします。
-2. 「認証」でプラットフォーム「Web」を追加し、リダイレクト URI を登録します。
-   「暗黙的な許可およびハイブリッド フロー」のチェックは不要です。
-3. 「証明書とシークレット」でクライアントシークレットを作成し、**値** を控えます（有効期限に注意）。
-4. 「トークン構成 > オプションの要求の追加」で ID トークンに `email`、必要に応じて `given_name`、`family_name` を追加します。
-5. プラグイン設定:
-   * Issuer URL: `https://login.microsoftonline.com/<ディレクトリ(テナント)ID>/v2.0`
-   * `common` / `organizations` / `consumers` は使えません（issuer が一致しないため）。
+1. In the Entra admin center, "Entra ID > App registrations > New registration", choose
+   **accounts in this organizational directory only (single tenant)**.
+2. Under "Authentication", add the "Web" platform and the redirect URI. The implicit and hybrid flow checkboxes are not needed.
+3. Create a client secret under "Certificates & secrets" and note its **value** (it expires).
+4. Under "Token configuration > Add optional claim", add `email` to the ID token, and `given_name` / `family_name` if needed.
+5. Issuer URL: `https://login.microsoftonline.com/<directory (tenant) ID>/v2.0`
+   (`common`, `organizations` and `consumers` do not work because the issuer does not match).
 
-注意点:
+Notes:
 
-* Entra ID は通常 `email_verified` を返しません。そのため既定ではメールアドレスでの自動連携は行われません。
-  自動連携が必要な場合は、オプションの要求 `xms_edov`（メールドメインの所有者が確認済みかを示す。`email` も必要）を追加し、
-  「メール確認済みのクレーム」を `xms_edov` にしてください。`xms_edov` の発行にはアプリ マニフェスト側の
-  追加設定が必要になる場合があります。発行されたトークンに値が入ることを実環境で確認してください。
-* `email` クレームは変更可能な値で、Microsoft は認可の根拠にしないよう注意しています。可能なら本人による連携を使ってください。
-* `sub` はアプリごとに異なる値です。アプリを登録し直すと、連携はやり直しになります。
+- Entra ID usually does not return `email_verified`, so linking by email does not happen by default. If you
+  need it, add the optional claim `xms_edov` (whether the email domain owner is verified; `email` is also
+  required) and set "Claim for verified email" to `xms_edov`. It may need a change in the application manifest.
+  Check that the issued token really contains it.
+- The `email` claim can be changed and Microsoft advises against using it for authorization. Prefer linking by the user.
+- `sub` differs per application. If you register the application again, users have to link again.
 
-参考: [OpenID Connect](https://learn.microsoft.com/entra/identity-platform/v2-protocols-oidc) /
-[オプションの要求](https://learn.microsoft.com/entra/identity-platform/optional-claims-reference)
+References: [OpenID Connect](https://learn.microsoft.com/entra/identity-platform/v2-protocols-oidc) /
+[Optional claims](https://learn.microsoft.com/entra/identity-platform/optional-claims-reference)
 
-### Okta
+### Okta (not tried)
 
-1. 管理コンソールの「Applications > Create App Integration」で「OIDC - OpenID Connect」「Web Application」を選びます。
-2. Grant type は「Authorization Code」、「Sign-in redirect URIs」にリダイレクト URI を登録します。
-3. 「Assignments」で利用者を割り当て、Client ID と Client secret を控えます。
-4. プラグイン設定の Issuer URL（使う認可サーバーによって異なります）:
-   * 組織の認可サーバー: `https://<Okta ドメイン>`
-   * カスタム認可サーバー: `https://<Okta ドメイン>/oauth2/default`（`default` は認可サーバーの ID）
+1. "Applications > Create App Integration", choose "OIDC - OpenID Connect" and "Web Application".
+2. Grant type "Authorization Code"; add the redirect URI to "Sign-in redirect URIs".
+3. Assign users, and note the Client ID and Client secret.
+4. Issuer URL, depending on the authorization server:
+   - Org authorization server: `https://<Okta domain>`
+   - Custom authorization server: `https://<Okta domain>/oauth2/default` (`default` is its ID)
 
-`email` などのクレームが ID トークンにない場合は、UserInfo エンドポイントから取得します。
+Claims missing from the ID token, such as `email`, are read from the UserInfo endpoint.
 
-参考: [Authorization servers](https://developer.okta.com/docs/concepts/auth-servers/)
+Reference: [Authorization servers](https://developer.okta.com/docs/concepts/auth-servers/)
 
 ### Keycloak
 
-1. 対象レルムの「Clients > Create client」で Client type を「OpenID Connect」にします。
-2. 「Client authentication」を On、「Standard flow」を有効にします。
-3. 「Valid redirect URIs」にリダイレクト URI を登録します。
-4. 「Credentials」タブの Client secret を控えます。PKCE を強制する場合は Code challenge method を `S256` にします。
-5. プラグイン設定の Issuer URL: `https://<Keycloak ホスト>/realms/<レルム名>`
+1. "Clients > Create client" in the realm, Client type "OpenID Connect".
+2. Turn "Client authentication" on and enable "Standard flow".
+3. Add the redirect URI to "Valid redirect URIs".
+4. Note the client secret on the "Credentials" tab. To enforce PKCE, set Code challenge method to `S256`.
+5. Issuer URL: `https://<Keycloak host>/realms/<realm>`
 
-メールアドレスで自動連携する場合は、ユーザーの「Email verified」が On である必要があります。
+To link by email address, "Email verified" of the user must be on.
 
-### Google
+### Google (not tried)
 
-1. Google Cloud コンソールの「Google Auth Platform > クライアント」で、「ウェブ アプリケーション」のクライアントを作成します。
-2. 「承認済みのリダイレクト URI」にリダイレクト URI を登録し、クライアントIDとシークレットを控えます。
-3. プラグイン設定:
-   * Issuer URL: `https://accounts.google.com`
-   * **許可するGoogle Workspaceドメイン**: 組織のドメイン（例: `example.co.jp`）
+1. Create a "Web application" client under "Google Auth Platform > Clients" in the Google Cloud console.
+2. Add the redirect URI to "Authorized redirect URIs" and note the client ID and secret.
+3. Plugin settings:
+   - Issuer URL: `https://accounts.google.com`
+   - **Allowed Google Workspace domains**: your domain, for example `example.com`
 
-ドメインを指定しないと、任意の Google アカウントが認証まで到達できます。特に自動作成を有効にする場合は必ず指定してください。
-`preferred_username` は返らないため、自動作成時のログインIDはメールアドレスになります。
+Without a domain, any Google account gets as far as authentication. Always set it if you enable automatic
+creation. Google does not return `preferred_username`, so created users get their email address as login.
 
-参考: [OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect)
+Reference: [OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect)
 
-## セキュリティ上の仕様
+## Security
 
-* state / nonce / PKCE (S256) を毎回生成し、10分間・1回だけ有効です。
-* ID トークンは署名（JWKS、鍵ローテーション対応）、`iss`、`aud`、`azp`、`exp`、`iat`、`nbf`、`nonce`、`sub` を検証します。
-  署名アルゴリズムは RS / PS / ES 系のみで、`none` と HMAC は拒否します。
-* ログイン後の処理は Redmine 標準と同じです（セッション再生成、ロック中ユーザーの拒否、二要素認証、
-  パスワード変更の強制、`back_url` の検証）。IdP 側で多要素認証をしていても、Redmine の二要素認証は省略しません。
-* 認可コードとクライアントシークレットはログのパラメータから除外します。トークンはログにもデータベースにも保存しません。
+- A new state, nonce and PKCE (S256) verifier every time, valid for 10 minutes and usable once.
+- The ID token signature (JWKS, with key rotation), `iss`, `aud`, `azp`, `exp`, `iat`, `nbf`, `nonce` and `sub`
+  are verified. Only RS / PS / ES algorithms are accepted; `none` and HMAC are refused.
+- After login Redmine behaves as usual (new session, locked users refused, two-factor authentication, forced
+  password change, `back_url` validation). Redmine's two-factor authentication is not skipped even if the
+  provider used multiple factors.
+- The authorization code and client secret are filtered from logged parameters. Tokens are not logged or stored.
 
-## 制限事項
+## Limitations
 
-* ログアウトは Redmine のセッションのみ終了します（RP-Initiated Logout は未対応）。
-* 「ログインしたままにする」（自動ログイン）には対応していません。
-* IdP でユーザーを無効化しても、Redmine のアカウントはロックされません。パスワードや API キーは使い続けられるため、
-  Redmine 側でもロックしてください。
-* 自動作成したユーザーのパスワードはランダムです。必要な場合は「パスワードの再発行」で設定できます。
-* JWE（暗号化 ID トークン）、EdDSA、署名付き UserInfo 応答、`private_key_jwt` には対応していません。
-* 設定できるプロバイダは 1 つです。
-* REST API の認証は変わりません。
+- Logging out ends only the Redmine session (no RP-Initiated Logout).
+- "Stay logged in" (autologin) is not supported.
+- Disabling a user at the provider does not lock the Redmine account. The password and API key keep working,
+  so lock the user in Redmine too.
+- Created users get a random password. "Lost password" can set one.
+- No JWE (encrypted ID tokens), EdDSA, signed UserInfo responses or `private_key_jwt`.
+- Only one provider.
+- REST API authentication is unchanged.
 
-## テスト
+## Tests
 
-Redmine のディレクトリで実行します（`plugins/redmine_auth_oidc` に配置した状態）。
+In the Redmine directory, with the plugin in `plugins/redmine_auth_oidc`:
 
 ```sh
 bundle exec rails redmine:plugins:migrate RAILS_ENV=test
 bundle exec rails redmine:plugins:test NAME=redmine_auth_oidc RAILS_ENV=test
 ```
 
-## ライセンス
+## License
 
-GPL-2.0-or-later（[LICENSE](LICENSE)）
+GPL-2.0-or-later ([LICENSE](LICENSE))
