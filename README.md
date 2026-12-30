@@ -47,7 +47,7 @@ rm -rf plugins/redmine_auth_oidc
 
 ### Defaults
 
-"Create users on first login" is **on**. **Everybody who can authenticate at the identity provider can get a
+"Automatic user creation" is **on**. **Everybody who can authenticate at the identity provider can get a
 Redmine account** (an active one, even if self-registration is disabled). To limit who can, restrict the
 assignment at the provider or turn this setting off. With Google (issuer `https://accounts.google.com`), no
 accounts are created while **Allowed Google Workspace domains** is empty.
@@ -62,11 +62,11 @@ default). With both off, a login fails if the email address at the provider belo
 | Issuer URL | Must match `issuer` in the discovery document exactly, including a trailing `/` |
 | Client ID / Client secret | The secret is never shown again; leave it empty to keep it. It is encrypted if `database_cipher_key` is set in `config/configuration.yml`. Leave empty for a public client |
 | Scopes | `openid profile email` by default |
-| Users may link their account | Off by default. When on, users link from "My account" |
+| Linking by users | Off by default. When on, users link from "My account" |
 | Link by email address | Off by default (see below) |
-| Create users on first login | On by default (see below) |
+| Automatic user creation | On by default (see below) |
 | Allowed Google Workspace domains | Requires the `hd` claim of the ID token to be one of them (Google only) |
-| Claim for ... | Claims used for login, email, first name, last name and verified email |
+| Claim names for user information | Claims used for login, email, first name, last name and verified email |
 
 ## Re-authentication for sensitive actions (sudo mode)
 
@@ -78,13 +78,13 @@ password, so users who logged in with OpenID Connect are handled in one of two w
   provider with `prompt=login` and `max_age=0`, and the `auth_time` of the returned ID token is checked.
   A provider that ignores the request makes the re-authentication fail. Input is not carried over, so the
   action has to be repeated. Users who have a password can still use it.
-- **"Do not ask SSO users again" (off by default)**: for providers that do not support this re-authentication.
+- **"Password confirmation" (off by default)**: for providers that do not support this re-authentication.
   Users who logged in with OpenID Connect are not asked, which also removes the protection against somebody
   else using a session left open. Users who logged in with a password are still asked.
 
 Google does not support re-authentication requests
 ([documentation](https://developers.google.com/identity/siwg/security-bundle)). With Google, turn on
-"Do not ask SSO users again".
+the "Password confirmation" option.
 
 ## Linking accounts
 
@@ -136,7 +136,7 @@ Notes:
 
 - Entra ID usually does not return `email_verified`, so linking by email does not happen by default. If you
   need it, add the optional claim `xms_edov` (whether the email domain owner is verified; `email` is also
-  required) and set "Claim for verified email" to `xms_edov`. It may need a change in the application manifest.
+  required) and set "Email verified flag" to `xms_edov`. It may need a change in the application manifest.
   Check that the issued token really contains it.
 - The `email` claim can be changed and Microsoft advises against using it for authorization. Prefer linking by the user.
 - `sub` differs per application. If you register the application again, users have to link again.

@@ -1,65 +1,75 @@
 <% value = lambda {|key| settings[key].nil? ? RedmineAuthOidc::Settings::DEFAULTS[key] : settings[key] } %>
-<% text = lambda do |key, size = 60|
+<% text = lambda do |key, size = 60, info = nil|
      content_tag(:p,
        label_tag("settings_#{key}", l("field_oidc_#{key}")) +
-       text_field_tag("settings[#{key}]", value.call(key), size: size))
+       text_field_tag("settings[#{key}]", value.call(key), size: size) +
+       (info ? content_tag(:em, l(info), class: 'info') : ''.html_safe))
    end %>
-<% checkbox = lambda do |key|
+<% checkbox = lambda do |key, option, info = nil|
      content_tag(:p,
        label_tag("settings_#{key}", l("field_oidc_#{key}")) +
        hidden_field_tag("settings[#{key}]", '0', id: nil) +
-       check_box_tag("settings[#{key}]", '1', value.call(key) == '1'))
+       content_tag(:label, check_box_tag("settings[#{key}]", '1', value.call(key) == '1') + ' ' + l(option), class: 'inline') +
+       (info ? content_tag(:em, l(info), class: 'info') : ''.html_safe))
    end %>
 
-<%= checkbox.call('enabled') %>
-<p>
-  <label><%= l(:field_oidc_redirect_uri) %></label>
-  <code id="redmine-auth-oidc-redirect-uri"><%= RedmineAuthOidc::Settings.redirect_uri %></code>
-  <em class="info"><%= l(:text_oidc_redirect_uri) %></em>
-</p>
-<%= text.call('issuer') %>
-<%= text.call('client_id') %>
-<p>
-  <%= label_tag 'settings_client_secret_password', l(:field_oidc_client_secret) %>
-  <%= password_field_tag 'settings[client_secret_password]', '', size: 60, autocomplete: 'new-password' %>
-  <% if settings['client_secret_password'].present? %>
-    <em class="info"><%= l(:text_oidc_client_secret_set) %></em>
-    <label class="inline">
-      <%= check_box_tag 'settings[delete_client_secret]', '1', false %>
-      <%= l(:button_delete) %>
-    </label>
+<fieldset class="box tabular">
+  <legend><%= l(:label_oidc_connection) %></legend>
+  <%= checkbox.call('enabled', :label_oidc_enable) %>
+  <p>
+    <label><%= l(:field_oidc_redirect_uri) %></label>
+    <code id="redmine-auth-oidc-redirect-uri"><%= RedmineAuthOidc::Settings.redirect_uri %></code>
+    <em class="info"><%= l(:text_oidc_redirect_uri) %></em>
+  </p>
+  <%= text.call('issuer') %>
+  <%= text.call('client_id') %>
+  <p>
+    <%= label_tag 'settings_client_secret_password', l(:field_oidc_client_secret) %>
+    <%= password_field_tag 'settings[client_secret_password]', '', size: 60, autocomplete: 'new-password' %>
+    <% if settings['client_secret_password'].present? %>
+      <em class="info"><%= l(:text_oidc_client_secret_set) %></em>
+      <label class="inline">
+        <%= check_box_tag 'settings[delete_client_secret]', '1', false %>
+        <%= l(:button_delete) %>
+      </label>
+    <% end %>
+  </p>
+  <%= text.call('scopes') %>
+  <p>
+    <%= label_tag 'settings_button_label', l(:field_oidc_button_label) %>
+    <%= text_field_tag 'settings[button_label]', value.call('button_label'), size: 40, placeholder: l(:button_oidc_login) %>
+  </p>
+</fieldset>
+
+<fieldset class="box tabular">
+  <legend><%= l(:label_oidc_accounts) %></legend>
+  <% if value.call('auto_create') == '1' && RedmineAuthOidc::Settings.open_to_any_google_account? %>
+    <p class="flash warning"><%= l(:warning_oidc_google_domain) %></p>
   <% end %>
-</p>
-<%= text.call('scopes') %>
-<p>
-  <%= label_tag 'settings_button_label', l(:field_oidc_button_label) %>
-  <%= text_field_tag 'settings[button_label]', value.call('button_label'), size: 40, placeholder: l(:button_oidc_login) %>
-</p>
+  <%= checkbox.call('auto_create', :label_oidc_create_on_first_login, :text_oidc_auto_create) %>
+  <p><em class="info"><%= l(:text_oidc_existing_users) %></em></p>
+  <%= checkbox.call('allow_self_link', :label_oidc_allow, :text_oidc_allow_self_link) %>
+  <%= checkbox.call('link_by_email', :label_oidc_enable, :text_oidc_link_by_email) %>
+  <%= text.call('allowed_hosted_domains', 60, :text_oidc_allowed_hosted_domains) %>
+</fieldset>
 
-<p>
-  <%= label_tag 'settings_allowed_hosted_domains', l(:field_oidc_allowed_hosted_domains) %>
-  <%= text_field_tag 'settings[allowed_hosted_domains]', value.call('allowed_hosted_domains'), size: 60 %>
-  <em class="info"><%= l(:text_oidc_allowed_hosted_domains) %></em>
-</p>
+<fieldset class="box tabular">
+  <legend><%= l(:label_oidc_sudo) %></legend>
+  <%= checkbox.call('sudo_skip', :label_oidc_no_sudo, :text_oidc_sudo_skip) %>
+</fieldset>
 
-<p><em class="info"><%= l(:text_oidc_existing_users) %></em></p>
-<% if value.call('auto_create') == '1' && RedmineAuthOidc::Settings.open_to_any_google_account? %>
-  <p class="flash warning"><%= l(:warning_oidc_google_domain) %></p>
-<% end %>
-<%= checkbox.call('allow_self_link') %>
-<%= checkbox.call('link_by_email') %>
-<p><em class="info"><%= l(:text_oidc_link_by_email) %></em></p>
-<%= checkbox.call('auto_create') %>
-<p><em class="info"><%= l(:text_oidc_auto_create) %></em></p>
+<fieldset class="box tabular">
+  <legend><%= l(:label_oidc_claims) %></legend>
+  <p><em class="info"><%= l(:text_oidc_claims) %></em></p>
+  <%= text.call('login_claim', 30) %>
+  <%= text.call('email_claim', 30) %>
+  <%= text.call('firstname_claim', 30) %>
+  <%= text.call('lastname_claim', 30) %>
+  <%= text.call('email_verified_claim', 30, :text_oidc_email_verified_claim) %>
+</fieldset>
 
-<%= checkbox.call('sudo_skip') %>
-<p><em class="info"><%= l(:text_oidc_sudo_skip) %></em></p>
-
-<%= text.call('login_claim', 30) %>
-<%= text.call('email_claim', 30) %>
-<%= text.call('firstname_claim', 30) %>
-<%= text.call('lastname_claim', 30) %>
-<%= text.call('email_verified_claim', 30) %>
-<p><em class="info"><%= l(:text_oidc_email_verified_claim) %></em></p>
-
-<p><%= link_to l(:label_oidc_identities), redmine_auth_oidc_identities_path %></p>
+<fieldset class="box tabular">
+  <legend><%= l(:label_oidc_linked_users) %></legend>
+  <p><%= link_to l(:label_oidc_open_identities), redmine_auth_oidc_identities_path %>
+    <em class="info"><%= l(:text_oidc_identities) %></em></p>
+</fieldset>
