@@ -65,3 +65,4 @@ en:
   text_oidc_allow_self_link: "Lets users connect their own account to the identity provider from \"My account\", after logging in with their password. Administrator accounts can only be linked this way."
   text_oidc_claims: "Claims are the names of the pieces of user information the identity provider sends at login. Choose which claim is used for each Redmine field. You normally do not need to change these."
   text_oidc_identities: "See which users are connected to an identity provider account, and remove the connection."
+  error_oidc_account_exists: "No account was created because one with the same email address or login already exists. Please contact your administrator."

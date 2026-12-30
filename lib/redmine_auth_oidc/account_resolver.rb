@@ -100,6 +100,7 @@ module RedmineAuthOidc
       end
 
       refuse(:error_oidc_cannot_create, 'no email claim') unless email
+      refuse(:error_oidc_account_exists, 'email address already in use') if User.having_mail(email).exists?
       user = build_user
       activation =
         case Setting.self_registration
@@ -139,7 +140,12 @@ module RedmineAuthOidc
           value.match?(/\A[a-z0-9_\-@.]+\z/i) &&
           !User.find_by_login(value)
       end
-      login || refuse(:error_oidc_cannot_create, 'no usable and unused login among the claims')
+      return login if login
+
+      if candidates.any? {|value| value.present? && User.find_by_login(value)}
+        refuse(:error_oidc_account_exists, 'login already in use')
+      end
+      refuse(:error_oidc_cannot_create, 'no usable login among the claims')
     end
 
     def names(login)

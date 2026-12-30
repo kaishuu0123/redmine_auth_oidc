@@ -124,7 +124,8 @@ class RedmineAuthOidcController < AccountController
     key = error.is_a?(RedmineAuthOidc::LoginError) ? error.key : :error_oidc_failed
     flash[:error] = l(key)
     if RedmineAuthOidc::Settings.allow_self_link? && !User.current.logged? &&
-       [:error_oidc_no_account, :error_oidc_cannot_link, :error_oidc_cannot_create].include?(key)
+       [:error_oidc_no_account, :error_oidc_cannot_link, :error_oidc_cannot_create,
+        :error_oidc_account_exists].include?(key)
       flash[:error] = "#{flash[:error]} #{l(:text_oidc_link_hint)}"
     end
     if flow && flow['mode'] == 'link' && User.current.logged?

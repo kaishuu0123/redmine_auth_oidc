@@ -1,10 +1,15 @@
+/* As wide as Redmine's login form, and the same look as the SAML plugin */
 .redmine-auth-oidc-login {
-  max-width: 340px;
-  margin: 1em auto;
-  text-align: center;
+  inline-size: 340px;
+  max-inline-size: 100%;
+  margin: 0.5em auto;
 }
 
 .redmine-auth-oidc-login input[type="submit"] {
-  width: 100%;
-  padding: 0.5em;
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  font: inherit;
+  padding: 0.6em;
+  line-height: 1.5;
 }

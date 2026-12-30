@@ -491,7 +491,7 @@ class RedmineAuthOidcLoginTest < Redmine::IntegrationTest
     with_settings self_registration: '3' do
       profile(new_person.merge('email' => @user.mail))
       assert_no_difference(['User.count', 'RedmineAuthOidcIdentity.count']) {sign_in}
-      assert_failure(:error_oidc_cannot_create)
+      assert_failure(:error_oidc_account_exists)
     end
   end
 
