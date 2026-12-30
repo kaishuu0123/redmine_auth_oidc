@@ -50,7 +50,7 @@ rm -rf plugins/redmine_auth_oidc
 | Issuer URL | Must match `issuer` in the discovery document exactly, including a trailing `/` |
 | Client ID / Client secret | The secret is never shown again; leave it empty to keep it. It is encrypted if `database_cipher_key` is set in `config/configuration.yml`. Leave empty for a public client |
 | Scopes | `openid profile email` by default |
-| Users may link their account | On by default. Users link from "My account" |
+| Users may link their account | Off by default. When on, users link from "My account" |
 | Link by email address | Off by default (see below) |
 | Create users on first login | Off by default (see below) |
 | Allowed Google Workspace domains | Requires the `hd` claim of the ID token to be one of them (Google only) |
@@ -78,7 +78,7 @@ Google does not support re-authentication requests
 
 Users are identified by the pair `(iss, sub)`, so changing an email address or a login has no effect.
 
-1. **By the user (recommended)**: log in with the password and choose "My account > OpenID Connect > Link my account".
+1. **By the user** (only when "Users may link their account" is on): log in with the password and choose "My account > OpenID Connect > Link my account".
    A security notification is sent to the user. Administrator accounts can only be linked this way.
 2. **By email address** (if enabled): only when all of these are true.
    - The provider returns a verified email address (`email_verified` is true)

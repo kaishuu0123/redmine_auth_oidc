@@ -401,6 +401,20 @@ class RedmineAuthOidcLoginTest < Redmine::IntegrationTest
 
   # Just-in-time provisioning
 
+  def test_linking_by_the_user_is_suggested_only_when_it_is_allowed
+    profile(new_person)
+    sign_in
+    assert_includes flash[:error], I18n.t(:text_oidc_link_hint)
+
+    configure_oidc('allow_self_link' => '0')
+    sign_in
+    assert_equal I18n.t(:error_oidc_no_account), flash[:error]
+  end
+
+  def test_linking_by_the_user_is_off_by_default
+    assert_equal '0', RedmineAuthOidc::Settings::DEFAULTS['allow_self_link']
+  end
+
   def test_auto_creation_is_off_by_default
     with_settings self_registration: '3' do
       profile(new_person)
@@ -510,6 +524,6 @@ class RedmineAuthOidcLoginTest < Redmine::IntegrationTest
   def assert_failure(key = :error_oidc_failed)
     assert_redirected_to '/login'
     assert_nil session[:user_id]
-    assert_equal I18n.t(key), flash[:error]
+    assert flash[:error].to_s.start_with?(I18n.t(key)), flash[:error]
   end
 end

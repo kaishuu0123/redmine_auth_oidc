@@ -121,7 +121,12 @@ class RedmineAuthOidcController < AccountController
 
   def oidc_failure(error, flow = nil)
     logger.warn "redmine_auth_oidc: authentication failed from #{request.remote_ip}: #{error.message}"
-    flash[:error] = l(error.is_a?(RedmineAuthOidc::LoginError) ? error.key : :error_oidc_failed)
+    key = error.is_a?(RedmineAuthOidc::LoginError) ? error.key : :error_oidc_failed
+    flash[:error] = l(key)
+    if RedmineAuthOidc::Settings.allow_self_link? && !User.current.logged? &&
+       [:error_oidc_no_account, :error_oidc_cannot_link, :error_oidc_cannot_create].include?(key)
+      flash[:error] = "#{flash[:error]} #{l(:text_oidc_link_hint)}"
+    end
     if flow && flow['mode'] == 'link' && User.current.logged?
       redirect_to redmine_auth_oidc_account_path
     elsif User.current.logged?
