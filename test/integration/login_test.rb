@@ -409,12 +409,12 @@ class RedmineAuthOidcLoginTest < Redmine::IntegrationTest
     end
   end
 
-  def test_auto_creation_respects_disabled_self_registration
+  def test_auto_creation_while_self_registration_is_disabled
     configure_oidc('auto_create' => '1')
     with_settings self_registration: '0' do
       profile(new_person)
-      assert_no_difference('User.count') {sign_in}
-      assert_failure(:error_oidc_no_account)
+      assert_difference(['User.count', 'RedmineAuthOidcIdentity.count']) {sign_in}
+      assert User.find_by_login('taro').active?
     end
   end
 

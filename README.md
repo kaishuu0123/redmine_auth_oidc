@@ -88,7 +88,7 @@ Users are identified by the pair `(iss, sub)`, so changing an email address or a
 
 | Self-registration | What automatic creation does |
 | --- | --- |
-| Disabled | Creates nothing |
+| Disabled | Created as active |
 | Account activation by email | Active if the address is verified, otherwise an activation email is sent |
 | Manual account activation | Created as registered; administrators are notified |
 | Automatic account activation | Created as active |

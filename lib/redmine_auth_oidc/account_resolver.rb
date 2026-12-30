@@ -88,18 +88,19 @@ module RedmineAuthOidc
       user
     end
 
-    # Just-in-time provisioning. The plugin setting enables it, and the
-    # self-registration setting of Redmine decides how the account starts.
+    # Just-in-time provisioning. The plugin setting alone enables it; the
+    # self-registration setting of Redmine decides how the account starts, and
+    # accounts are active at once when self-registration is disabled.
     def create_user
-      return nil unless Settings.auto_create? && Setting.self_registration?
+      return nil unless Settings.auto_create?
 
       refuse(:error_oidc_cannot_create, 'no email claim') unless email
       user = build_user
       activation =
         case Setting.self_registration
-        when '3' then :now
         when '1' then email_verified? ? :now : :by_email
-        else :by_administrator
+        when '2' then :by_administrator
+        else :now
         end
       activation == :now ? user.activate : user.register
 

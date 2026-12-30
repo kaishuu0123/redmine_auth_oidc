@@ -31,7 +31,7 @@ en:
   text_oidc_redirect_uri: "Register this URI at the identity provider. It follows the host name and protocol of the application settings."
   text_oidc_client_secret_set: "A secret is stored. Leave empty to keep it."
   text_oidc_link_by_email: "An existing account whose default email address equals the verified email (email_verified) of the provider is linked automatically. Never applies to administrators. Enable only if you trust both the provider and the email addresses registered in Redmine."
-  text_oidc_auto_create: "Has no effect while self-registration is disabled. The self-registration setting decides whether new accounts are active or need activation."
+  text_oidc_auto_create: "Follows the self-registration setting for email or manual activation; otherwise accounts are active at once."
   text_oidc_link_description: "Link your account to log in with OpenID Connect."
   notice_oidc_linked: "Your account has been linked."
   error_oidc_failed: "Authentication with OpenID Connect failed."

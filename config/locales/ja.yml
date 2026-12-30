@@ -31,7 +31,7 @@ ja:
   text_oidc_redirect_uri: "このURIをIDプロバイダに登録してください。アプリケーション設定の「ホスト名とパス」「プロトコル」から生成されます。"
   text_oidc_client_secret_set: "設定済みです。変更しない場合は空欄のままにしてください。"
   text_oidc_link_by_email: "プロバイダで確認済み(email_verified)のメールアドレスが、既存アカウントのデフォルトのメールアドレスと一致する場合に自動で連携します。管理者アカウントは対象外です。プロバイダとRedmineに登録されたメールアドレスの両方を信頼できる場合のみ有効にしてください。"
-  text_oidc_auto_create: "「ユーザーによるアカウント登録」が無効の場合は作成されません。作成されたアカウントが有効になるか、有効化が必要かはその設定に従います。"
+  text_oidc_auto_create: "「ユーザーによるアカウント登録」がメール・手動の有効化ならそれに従い、それ以外はすぐに有効なアカウントを作ります。"
   text_oidc_link_description: "アカウントを連携すると、OpenID Connectでログインできるようになります。"
   notice_oidc_linked: "アカウントを連携しました。"
   error_oidc_failed: "OpenID Connectの認証に失敗しました。"
