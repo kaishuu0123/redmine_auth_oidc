@@ -14,7 +14,7 @@ module RedmineAuthOidc
       'button_label' => '',
       'allow_self_link' => '0',
       'link_by_email' => '0',
-      'auto_create' => '0',
+      'auto_create' => '1',
       'sudo_skip' => '0',
       'allowed_hosted_domains' => '',
       'login_claim' => 'preferred_username',
@@ -73,6 +73,12 @@ module RedmineAuthOidc
       # For providers that cannot authenticate a logged in user again
       def sudo_skip?
         self[:sudo_skip] == '1'
+      end
+
+      # Every Google account can authenticate, so without a domain restriction
+      # creating accounts would open Redmine to anybody
+      def open_to_any_google_account?
+        issuer.match?(%r{\A(https://)?accounts\.google\.com/?\z}) && allowed_hosted_domains.empty?
       end
 
       # Google Workspace domains (hd claim) that may log in; empty: no restriction

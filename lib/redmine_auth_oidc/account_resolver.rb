@@ -94,6 +94,11 @@ module RedmineAuthOidc
     def create_user
       return nil unless Settings.auto_create?
 
+      if Settings.open_to_any_google_account?
+        RedmineAuthOidc.logger.warn('redmine_auth_oidc: not creating a user: set the allowed Google Workspace domains')
+        return nil
+      end
+
       refuse(:error_oidc_cannot_create, 'no email claim') unless email
       user = build_user
       activation =

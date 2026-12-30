@@ -45,6 +45,18 @@ rm -rf plugins/redmine_auth_oidc
 
 ## Settings
 
+### Defaults
+
+"Create users on first login" is **on**. **Everybody who can authenticate at the identity provider can get a
+Redmine account** (an active one, even if self-registration is disabled). To limit who can, restrict the
+assignment at the provider or turn this setting off. With Google (issuer `https://accounts.google.com`), no
+accounts are created while **Allowed Google Workspace domains** is empty.
+
+To connect existing users to the provider, turn on linking by the user or by email address (both off by
+default). With both off, a login fails if the email address at the provider belongs to an existing user; otherwise another, new account is created.
+
+### All settings
+
 | Setting | Description |
 | --- | --- |
 | Issuer URL | Must match `issuer` in the discovery document exactly, including a trailing `/` |
@@ -52,7 +64,7 @@ rm -rf plugins/redmine_auth_oidc
 | Scopes | `openid profile email` by default |
 | Users may link their account | Off by default. When on, users link from "My account" |
 | Link by email address | Off by default (see below) |
-| Create users on first login | Off by default (see below) |
+| Create users on first login | On by default (see below) |
 | Allowed Google Workspace domains | Requires the `hd` claim of the ID token to be one of them (Google only) |
 | Claim for ... | Claims used for login, email, first name, last name and verified email |
 
@@ -84,7 +96,7 @@ Users are identified by the pair `(iss, sub)`, so changing an email address or a
    - The provider returns a verified email address (`email_verified` is true)
    - The address is the **default** address of an active user
    - That user is not an administrator and has no other identity of the same provider
-3. **Automatic account creation** (if enabled): follows "Administration > Settings > Authentication > Self-registration".
+3. **Automatic account creation** (on by default): follows "Administration > Settings > Authentication > Self-registration".
 
 | Self-registration | What automatic creation does |
 | --- | --- |
@@ -163,8 +175,8 @@ To link by email address, "Email verified" of the user must be on.
    - Issuer URL: `https://accounts.google.com`
    - **Allowed Google Workspace domains**: your domain, for example `example.com`
 
-Without a domain, any Google account gets as far as authentication. Always set it if you enable automatic
-creation. Google does not return `preferred_username`, so created users get their email address as login.
+Without a domain, any Google account gets as far as authentication. No users are created
+until a domain is set. Google does not return `preferred_username`, so created users get their email address as login.
 
 Reference: [OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect)
 

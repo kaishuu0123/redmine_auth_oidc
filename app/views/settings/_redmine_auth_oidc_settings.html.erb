@@ -42,6 +42,10 @@
   <em class="info"><%= l(:text_oidc_allowed_hosted_domains) %></em>
 </p>
 
+<p><em class="info"><%= l(:text_oidc_existing_users) %></em></p>
+<% if value.call('auto_create') == '1' && RedmineAuthOidc::Settings.open_to_any_google_account? %>
+  <p class="flash warning"><%= l(:warning_oidc_google_domain) %></p>
+<% end %>
 <%= checkbox.call('allow_self_link') %>
 <%= checkbox.call('link_by_email') %>
 <p><em class="info"><%= l(:text_oidc_link_by_email) %></em></p>

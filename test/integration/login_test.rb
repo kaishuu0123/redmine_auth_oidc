@@ -415,7 +415,26 @@ class RedmineAuthOidcLoginTest < Redmine::IntegrationTest
     assert_equal '0', RedmineAuthOidc::Settings::DEFAULTS['allow_self_link']
   end
 
-  def test_auto_creation_is_off_by_default
+  def test_no_account_is_created_for_just_any_google_account
+    with_settings plugin_redmine_auth_oidc: RedmineAuthOidc::Settings::DEFAULTS.merge('issuer' => 'https://accounts.google.com') do
+      assert RedmineAuthOidc::Settings.open_to_any_google_account?
+    end
+    with_settings plugin_redmine_auth_oidc: RedmineAuthOidc::Settings::DEFAULTS.merge('issuer' => 'https://accounts.google.com', 'allowed_hosted_domains' => 'example.com') do
+      assert_not RedmineAuthOidc::Settings.open_to_any_google_account?
+    end
+
+    configure_oidc('auto_create' => '1')
+    RedmineAuthOidc::Settings.stubs(:open_to_any_google_account?).returns(true)
+    profile(new_person)
+    assert_no_difference('User.count') {sign_in}
+    assert flash[:error].start_with?(I18n.t(:error_oidc_no_account))
+  end
+
+  def test_auto_creation_is_on_by_default
+    assert_equal '1', RedmineAuthOidc::Settings::DEFAULTS['auto_create']
+  end
+
+  def test_no_account_is_created_when_creation_is_off
     with_settings self_registration: '3' do
       profile(new_person)
       assert_no_difference('User.count') {sign_in}

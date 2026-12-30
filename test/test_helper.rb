@@ -114,7 +114,8 @@ module RedmineAuthOidcTestHelper
       'issuer' => FakeProvider::ISSUER,
       'client_id' => FakeProvider::CLIENT_ID,
       'client_secret_password' => FakeProvider::CLIENT_SECRET,
-      'allow_self_link' => '1'
+      'allow_self_link' => '1',
+      'auto_create' => '0'
     )
   end
 
