@@ -28,9 +28,9 @@ module RedmineAuthOidc
         post_logout_redirect_uri: Settings.post_logout_redirect_uri)
       record.destroy
       "#{endpoint}#{endpoint.include?('?') ? '&' : '?'}#{query}"
-    rescue Error => e
+    rescue StandardError => e
       # Logging out of Redmine must not depend on the provider
-      RedmineAuthOidc.logger.warn("redmine_auth_oidc: cannot log out at the provider: #{e.message}")
+      RedmineAuthOidc.logger.warn("redmine_auth_oidc: cannot log out at the provider: #{e.class}: #{e.message}")
       nil
     end
 

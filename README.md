@@ -74,6 +74,10 @@ Redmine asks for the password again before actions such as showing the API key o
 (`sudo_mode`, on by default). Users whose account was created through OpenID Connect do not know their
 password, so users who logged in with OpenID Connect are handled in one of two ways.
 
+Unlike a password login, logging in does not by itself count as a confirmation, because a user with a session at the
+provider gets in without entering anything. It does when the provider authenticated the user during that login
+(a recent `auth_time`).
+
 - **Authenticate again at the provider (default)**: a button above the password field sends the user to the
   provider with `prompt=login` and `max_age=0`, and the `auth_time` of the returned ID token is checked.
   A provider that ignores the request makes the re-authentication fail. Input is not carried over, so the
@@ -128,6 +132,13 @@ Nothing is created if both are taken. Allowed and denied email domains apply. Au
 if there are required user custom fields.
 
 Administrators can list and remove links under "Administration > OpenID Connect accounts".
+
+### The email address of the provider is trusted
+
+Automatic creation makes an active account even when the provider reports the email address as unverified. If users
+can set somebody else's address at the provider without verification, they can create the account for that address
+first, and its real owner would share it after using "Lost password". With such a provider, turn automatic user
+creation off, or set self-registration to manual activation.
 
 ### Before you enable linking by email address
 

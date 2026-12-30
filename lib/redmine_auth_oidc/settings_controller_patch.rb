@@ -10,6 +10,8 @@ module RedmineAuthOidc
         RedmineAuthOidc::Provider.clear_cache
       end
       super
+      # The ID tokens are only kept while logout at the provider is enabled
+      RedmineAuthOidcSession.delete_all if request.post? && !RedmineAuthOidc::Settings.idp_logout?
     end
 
     private

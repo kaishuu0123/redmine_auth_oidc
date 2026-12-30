@@ -57,6 +57,22 @@ class RedmineAuthOidcLogoutTest < Redmine::IntegrationTest
     assert_redirected_to 'http://www.example.com/'
   end
 
+  def test_unreadable_id_token_does_not_stop_the_logout
+    oidc_login
+    RedmineAuthOidcSession.any_instance.stubs(:hint).raises(OpenSSL::Cipher::CipherError)
+    post '/logout'
+    assert_redirected_to 'http://www.example.com/'
+    assert_nil session[:user_id]
+  end
+
+  def test_turning_the_setting_off_removes_the_tokens
+    oidc_login
+    reset!
+    log_user('admin', 'admin')
+    post '/settings/plugin/redmine_auth_oidc', params: {settings: {issuer: FakeProvider::ISSUER, idp_logout: '0'}}
+    assert_equal 0, RedmineAuthOidcSession.count
+  end
+
   private
 
   def oidc_login

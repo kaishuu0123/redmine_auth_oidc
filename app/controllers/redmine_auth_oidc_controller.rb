@@ -72,8 +72,9 @@ class RedmineAuthOidcController < AccountController
     params.delete(:autologin)
 
     session[RedmineAuthOidc::Sudo::PENDING] = user.id
+    session[RedmineAuthOidc::Sudo::FRESH] = authenticated_since?(authentication, flow['at'])
     session.delete(RedmineAuthOidc::Logout::PENDING)
-    if RedmineAuthOidc::Settings.idp_logout?
+    if RedmineAuthOidc::Settings.idp_logout? && user.active?
       session[RedmineAuthOidc::Logout::PENDING] =
         RedmineAuthOidcSession.remember(user, authentication.id_token)
     end
@@ -99,9 +100,9 @@ class RedmineAuthOidcController < AccountController
 
     # prompt=login and max_age=0 are requests in a URL the browser can change,
     # and some providers ignore them. Only auth_time proves a new login.
-    auth_time = authentication.claims['auth_time']
-    unless auth_time.is_a?(Numeric) && auth_time >= flow['at'] - RedmineAuthOidc::IdToken::LEEWAY
-      raise RedmineAuthOidc::LoginError.new(:error_oidc_reauth, "no new authentication (auth_time #{auth_time.inspect})")
+    unless authenticated_since?(authentication, flow['at'])
+      raise RedmineAuthOidc::LoginError.new(:error_oidc_reauth,
+                                            "no new authentication (auth_time #{authentication.claims['auth_time'].inspect})")
     end
 
     unless resolver.linked_user == User.current
@@ -111,6 +112,12 @@ class RedmineAuthOidcController < AccountController
     update_sudo_timestamp!
     flash[:notice] = l(:notice_oidc_sudo)
     redirect_to(flow['back_url'].presence || home_path)
+  end
+
+  # Whether the user entered the credentials after the request was started
+  def authenticated_since?(authentication, time)
+    auth_time = authentication.claims['auth_time']
+    auth_time.is_a?(Numeric) && auth_time >= time - RedmineAuthOidc::IdToken::LEEWAY
   end
 
   def finish_link(flow, resolver)

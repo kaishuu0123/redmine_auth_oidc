@@ -109,9 +109,22 @@ class RedmineAuthOidcSudoTest < Redmine::IntegrationTest
     assert_redirected_to '/login'
   end
 
+  def test_login_without_new_authentication_does_not_turn_sudo_mode_on
+    callback(start_login, {'auth_time' => 2.hours.ago.to_i})
+    get '/my/api_key'
+    assert_select '#redmine-auth-oidc-sudo'
+  end
+
+  def test_login_with_new_authentication_turns_sudo_mode_on
+    callback(start_login, {'auth_time' => Time.now.to_i})
+    get '/my/api_key'
+    assert_select '#sudo-form', 0
+  end
+
   private
 
   def expire_sudo_mode!
+
     travel_to 20.minutes.from_now
   end
 

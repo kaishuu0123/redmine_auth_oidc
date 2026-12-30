@@ -9,6 +9,8 @@ module RedmineAuthOidc
     PENDING = :redmine_auth_oidc_pending
     # The user who logged in through the provider in this session
     LOGIN = :redmine_auth_oidc_login
+    # The provider asked for the credentials during the pending login
+    FRESH = :redmine_auth_oidc_fresh
 
     def self.session?(session)
       Settings.enabled? && User.current.logged? && session[LOGIN] == User.current.id
@@ -20,6 +22,16 @@ module RedmineAuthOidc
       def password_authentication
         session.delete(PENDING)
         super
+      end
+
+      # Redmine turns sudo mode on at login, as the password was just entered.
+      # The provider may let a user in without asking anything, so keep it off
+      # unless the ID token shows that the user authenticated just now.
+      def handle_active_user(user)
+        # Read before super, which resets the session
+        silent = session[PENDING] == user.id && !session[FRESH]
+        super
+        session.delete(:sudo_timestamp) if silent
       end
 
       def successful_authentication(user)

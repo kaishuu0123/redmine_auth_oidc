@@ -39,6 +39,7 @@ class RedmineAuthOidcIdentitiesController < ApplicationController
     return render_403 unless User.current.admin? || identity.user_id == User.current.id
 
     identity.destroy
+    RedmineAuthOidcSession.where(user_id: identity.user_id).delete_all
     identity.notify_owner(:mail_body_oidc_unlinked)
     flash[:notice] = l(:notice_successful_delete)
     redirect_to identity.user_id == User.current.id ? redmine_auth_oidc_account_path : redmine_auth_oidc_identities_path

@@ -5,7 +5,7 @@ Redmine::Plugin.register :redmine_auth_oidc do
   author 'kaishuu0123'
   url 'https://github.com/kaishuu0123/redmine_auth_oidc'
   description 'Log in to Redmine / RedMica with an external identity provider (OpenID Connect)'
-  version '0.1.0'
+  version '0.1.1'
   requires_redmine version_or_higher: '6.1'
 
   settings default: RedmineAuthOidc::Settings::DEFAULTS,
